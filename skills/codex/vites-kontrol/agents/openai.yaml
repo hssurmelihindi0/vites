@@ -1,0 +1,8 @@
+interface:
+  display_name: "vites-kontrol"
+  short_description: "Son işi başka bir alt agent'a inceletir"
+  icon_small: "./assets/logo.svg"
+  icon_large: "./assets/logo.svg"
+  brand_color: "#FFC20E"
+policy:
+  allow_implicit_invocation: false

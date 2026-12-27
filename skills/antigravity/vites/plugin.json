@@ -1,0 +1,9 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "vites",
+  "displayName": "vites",
+  "version": "1.2.0",
+  "description": "Görevi zorluğuna göre uygun modele yaptırır",
+  "license": "MIT",
+  "logo": "assets/logo.svg"
+}
