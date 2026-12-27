@@ -15,17 +15,17 @@ Claude Code, Codex ve Antigravity'de çalışır. Yalnızca sen çağırınca de
 Görevi yaz:
 
 ```text
-/vites banka.py içindeki transfer bazen yanlış bakiye bırakıyor. Nedenini bul, düzelt, testle kanıtla.
+/vites banka.py transferde yanlış bakiye bırakıyor, düzelt
 ```
 
 vites önce planını tek satırla söyler, sonra onay beklemeden başlar. Örneğin:
 
 ```text
-🕹️ Vites 3 · Opus, high · transfer hatası · para işi, nedeni belli değil
+🕹️ Vites 3 · Opus, high · transfer hatası · para işi
 ```
 
 ```mermaid
-flowchart LR
+flowchart TD
     A["/vites görev"] --> B{Ne kadar zor?}
     B -->|tarama, özet| C[Vites 1]
     B -->|tarifi belli iş| D[Vites 2]
