@@ -9,7 +9,7 @@ description: "🕹️ Son işi başka bir alt agent'a inceletir. Yalnızca /vite
 
 Yeni bir alt agent'a (`sonnet`, effort `high`) görevi, değişen dosyaları, test komutunu ver; yapanın gerekçesini verme. İste: kodu değiştirmeden yalnızca gerçek hatalar (asıl hatayı yakalamayan test dahil, üslup hariç), her biri için dosya:satır, hatayı gösteren girdi veya sıra, beklenen ve olan. Bulguları testle veya koddan doğrula.
 
-Kullanıcının ayarı, varsa burada:
+Kullanıcının ayarı, varsa burada (yoksa dosyayı arama):
 
 @~/.vites/ayar.md
 

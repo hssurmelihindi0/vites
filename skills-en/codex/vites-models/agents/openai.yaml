@@ -1,0 +1,8 @@
+interface:
+  display_name: "vites-models"
+  short_description: "Shows and changes the gears' models"
+  icon_small: "./assets/logo.svg"
+  icon_large: "./assets/logo.svg"
+  brand_color: "#FFC20E"
+policy:
+  allow_implicit_invocation: false

@@ -8,7 +8,7 @@ allowed-tools: Read(~/.vites/**), Edit(~/.vites/**)
 
 Viteslerin modelleri `~/.vites/ayar.md` dosyasındadır; üç platform ortak kullanır. Bu platformun sütunu `claude`. Alt agent açma, internette araştırma yapma. Kullanıcı istemeden veya onaylamadan hiçbir vitesin modelini değiştirme.
 
-Kullanıcının ayarı, varsa burada:
+Kullanıcının ayarı, varsa burada (yoksa dosyayı arama):
 
 @~/.vites/ayar.md
 

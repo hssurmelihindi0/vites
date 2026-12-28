@@ -1,10 +1,14 @@
-"""Tek kaynaktan üç vites sürümünü üretir.
-python uret.py                -> skills/ klasörü ve dist/ altında paylaşım zip'leri
-python uret.py --kur          -> ayrıca üç platforma da kurar
-python uret.py --kur claude   -> yalnızca yazılan platformlara kurar (claude, codex, antigravity)
-Kural değişikliği: kaynak/. Varsayılan modeller: aşağıdaki PLATFORMLAR; kullanıcınınki ~/.vites/ayar.md."""
+"""Tek kaynaktan üç platform için Türkçe ve İngilizce vites üretir.
+python uret.py                    -> skills/, skills-en/ ve dist/ altında paylaşım zip'leri
+python uret.py --kur [claude]     -> ayrıca Türkçe sürümü kurar (claude, codex, antigravity; yazılmazsa üçü)
+python uret.py --install [claude] -> aynısı, İngilizce sürüm / same, English version
+Kural değişikliği: kaynak/ ve kaynak/en/. İngilizce metinler: ingilizce.py.
+Varsayılan modeller: aşağıdaki PLATFORMLAR; kullanıcınınki ~/.vites/ayar.md (İngilizcede models.md)."""
 import json, re, sys, zipfile
 from pathlib import Path
+import ingilizce
+
+DIL = dict(kaynak="kaynak", skills="skills", ek="", ayar="~/.vites/ayar.md")
 
 ISLER = [
     "Birkaç araç çağrılık, az okumalı iş, kısa soru, tek yerde düzeltme",
@@ -42,7 +46,7 @@ PLATFORMLAR = {
         BEKLEME="Alt agent çalışırken durum sorma, mesaj atma, komut çalıştırma. Bitince sistem haber verir.",
         BILINEN="haiku;sonnet;opus;fable", YASAKLI="fable",
         # @yol: Claude Code dosyayı skill yüklenirken içeri alır; Read ve cat proje dışında izin ister.
-        AYAR="Kullanıcının ayarı, varsa burada:\n\n@~/.vites/ayar.md\n\n", ILKKOMUT="",
+        AYAR="Kullanıcının ayarı, varsa burada (yoksa dosyayı arama):\n\n@~/.vites/ayar.md\n\n", ILKKOMUT="",
         LISTE="Agent aracının `model` alanında yazan seçenekler; komut çalıştırma. Sürüm seçilemez, Claude Code o ailenin kendi belirlediği sürümünü açar; sorulursa söyle.",
         YENI="Bitirirken Agent aracının tanımındaki `model` seçeneklerini ayarın `Bilinen: claude` satırıyla karşılaştır; orada olmayan ad yenidir. Araç çağırma. Ayar veya yeni yoksa geç.",
         KOTA="`get_usage` aracı varsa (masaüstü uygulaması) vites 2-3 işten önce bir kez kullan; yüklemesi de tek komut sınırına girmez.",
@@ -84,6 +88,17 @@ PLATFORMLAR = {
 - Modelleri önceden listeleme, ayardaki veya tablodaki adı doğrudan kullan.""",
     ),
 }
+METIN = dict(
+    vites="Vites", ne_zaman="Ne zaman", verme="verme", kontrol="kontrol", yasak="yasak", bilinen="Bilinen",
+    ayar_baslik="# vites ayarı", ayar_not="Değiştirmek için: /vites-ayar (Codex'te $vites-ayar) veya elle.",
+    ayar_bilinen="Bilinen modeller yeniden önerilmez.",
+    bos=" Başka metin yoksa sor ve dur.", devam="vites-devam", kayit="vites-kayit",
+    kayit_aciklama="vites alt agent'ının kayıt kuralları",
+    alt_skill="Skill aracıyla `vites-<ad>` skill'ini yükle ve uygula", alt_dosya="{}/vites-<ad>/SKILL.md dosyasını oku ve uygula",
+    kayit_skill="Skill aracıyla `vites-kayit` skill'ini yükle", kayit_dosya="{}/vites/kayit.md dosyasını oku",
+    menu_claude="🕹️ {menu}. Yalnızca {cagri} yazılırsa", menu_antigravity="Yalnızca {cagri} yazılırsa: {menu}",
+    kisa="Görevi zorluğuna göre uygun modele yaptırır",
+)
 OPENAI_YAML = '''interface:
   display_name: "{}"
   short_description: "{}"
@@ -99,43 +114,51 @@ ANTIGRAVITY_EKLENTI = {
     "$schema": "https://antigravity.google/schemas/v1/plugin.json",
     "name": "vites",
     "displayName": "vites",
-    "version": "1.2.0",
-    "description": "Görevi zorluğuna göre uygun modele yaptırır",
+    "version": "1.3.0",
     "license": "MIT",
     "logo": "assets/logo.svg",
 }
 
+TURKCE = {k: globals()[k] for k in ("DIL", "ISLER", "SABIT", "KOMUTLAR", "CAPRAZ", "GOREV", "METIN", "PLATFORMLAR")}
+
+def dil_sec(kod):
+    """Sonraki üretimin dilini seçer; İngilizcede yalnızca çevrilen alanlar değişir."""
+    globals().update(TURKCE)
+    if kod == "en":
+        globals().update({k: getattr(ingilizce, k) for k in TURKCE},
+                         PLATFORMLAR={ad: {**p, **ingilizce.PLATFORMLAR[ad]} for ad, p in TURKCE["PLATFORMLAR"].items()})
+
 def tablo(p):
     satir = lambda h: "| " + " | ".join(h) + " |"
-    out = [satir(["Vites", "Ne zaman"] + [f"`{s}`" for s in p["sutun"]]), "|" + "---|" * (2 + len(p["sutun"]))]
+    out = [satir([METIN["vites"], METIN["ne_zaman"]] + [f"`{s}`" for s in p["sutun"]]), "|" + "---|" * (2 + len(p["sutun"]))]
     for i, is_ in enumerate(ISLER):
         m = p["modeller"][i - 1] if i else ["-"] * len(p["sutun"])
-        out.append(satir([str(i), is_] + [x if x in ("-", "verme") else f"`{x}`" for x in m]))
+        out.append(satir([str(i), is_] + [x if x == "-" else METIN["verme"] if x == "verme" else f"`{x}`" for x in m]))
     return "\n".join(out)
 
 def ayar_metni():
-    """~/.vites/ayar.md dosyasının ilk hâli: varsayılan modeller ve bilinen model listesi."""
+    """Ayar dosyasının ilk hâli: varsayılan modeller ve bilinen model listesi."""
     ps = list(PLATFORMLAR.values())
     satir = lambda ad, h: f"| {ad} | " + " | ".join(h) + " |"
-    out = ["# vites ayarı", "", "Değiştirmek için: /vites-ayar (Codex'te $vites-ayar) veya elle.", "",
-           satir("Vites", [p["PLATFORM"] for p in ps]), "|---|" + "---|" * len(ps)]
+    out = [METIN["ayar_baslik"], "", METIN["ayar_not"], "",
+           satir(METIN["vites"], [p["PLATFORM"] for p in ps]), "|---|" + "---|" * len(ps)]
     out += [satir(i + 1, [" ".join(x for x in p["modeller"][i] if x != "verme") for p in ps]) for i in range(3)]
-    out += [satir("kontrol", [p["KONTROLCU"].split(", `Type")[0].replace("`", "").replace(", effort", "") for p in ps]),
-            satir("yasak", [p["YASAKLI"] for p in ps]), "", "Bilinen modeller yeniden önerilmez.", ""]
-    out += [f"- Bilinen: {p['PLATFORM']} ;{p['BILINEN']};" for p in ps]
+    out += [satir(METIN["kontrol"], [p["KONTROLCU"].split(", `Type")[0].replace("`", "").replace(", effort", "") for p in ps]),
+            satir(METIN["yasak"], [p["YASAKLI"] for p in ps]), "", METIN["ayar_bilinen"], ""]
+    out += [f"- {METIN['bilinen']}: {p['PLATFORM']} ;{p['BILINEN']};" for p in ps]
     return "\n".join(out) + "\n"
 
 def skill(ad, komut):
     """Bir komutun SKILL.md metni."""
     p = PLATFORMLAR[ad]
     kaynak, menu, mod = KOMUTLAR[komut]
-    oku = lambda n: (Path(__file__).parent / "kaynak" / f"{n}.md").read_text(encoding="utf-8")
+    oku = lambda n: (Path(__file__).parent / DIL["kaynak"] / f"{n}.md").read_text(encoding="utf-8")
     cagri = p["CAGRI"][0] + komut
     d = {k: v for k, v in p.items() if k.isupper()}
-    gorev = GOREV.format(cagri) + (" Başka metin yoksa sor ve dur." if kaynak == "ana" and komut != "vites-devam" else "")
+    gorev = GOREV.format(cagri) + (METIN["bos"] if kaynak == "ana" and komut != METIN["devam"] else "")
     d.update(TABLO=tablo(p), M1=p["modeller"][0][0], M2=p["modeller"][1][0], M3=p["modeller"][2][0],
-             M1TAM=", ".join(x for x in p["modeller"][0] if x != "verme"), ALTKOMUT="Skill aracıyla `vites-<ad>` skill'ini yükle ve uygula" if ad == "claude" else p["kur"] + "/vites-<ad>/SKILL.md dosyasını oku ve uygula",
-             KAYITOKU="Skill aracıyla `vites-kayit` skill'ini yükle" if ad == "claude" else p["kur"] + "/vites/kayit.md dosyasını oku", KAYIT=oku("kayit"),
+             M1TAM=", ".join(x for x in p["modeller"][0] if x != "verme"), ALTKOMUT=METIN["alt_skill"] if ad == "claude" else METIN["alt_dosya"].format(p["kur"]),
+             KAYITOKU=METIN["kayit_skill"] if ad == "claude" else METIN["kayit_dosya"].format(p["kur"]), KAYIT=oku("kayit"),
              GOREV=gorev, MOD=mod, AYARMETNI=ayar_metni(), CAPRAZ=CAPRAZ.format(p["KONTROLCU"]))
     govde = oku(kaynak)
     if komut == "vites-plan":
@@ -144,10 +167,9 @@ def skill(ad, komut):
     for _ in range(2):  # MOD metninin içinde de yer tutucu var
         govde = re.sub(r"\{\{(\w+)\}\}", lambda m: d[m[1]], govde)
     assert "{{" not in govde, (ad, komut)
-    aciklama = p["ACIKLAMA"] if menu is None else {
-        "claude": f"🕹️ {menu}. Yalnızca {cagri} yazılırsa", "codex": menu, "antigravity": f"Yalnızca {cagri} yazılırsa: {menu}"}[ad]
+    aciklama = p["ACIKLAMA"] if menu is None else METIN.get(f"menu_{ad}", "{menu}").format(menu=menu, cagri=cagri)
     on = f"name: {komut}\ndescription: {json.dumps(aciklama, ensure_ascii=False)}\n"
-    if (ad, komut) == ("claude", "vites-ayar"):
+    if (ad, kaynak) == ("claude", "ayar"):
         on += "allowed-tools: Read(~/.vites/**), Edit(~/.vites/**)\n"
     return f"---\n{on}---\n\n# {komut}\n\n{govde}"
 
@@ -156,52 +178,71 @@ def uret(ad):
     kok = Path(__file__).parent
     logo = (kok / "gorsel" / "logo.svg").read_text(encoding="utf-8")
     dosyalar = {f"{k}/SKILL.md": skill(ad, k) for k in KOMUTLAR}
-    kayit = (kok / "kaynak" / "kayit.md").read_text(encoding="utf-8")
+    kayit = (kok / DIL["kaynak"] / "kayit.md").read_text(encoding="utf-8")
     if ad == "claude":  # Claude Code proje dışındaki dosyayı okumaya izin sorar; skill olarak yüklenince sormaz
-        dosyalar["vites-kayit/SKILL.md"] = f'---\nname: vites-kayit\ndescription: "vites alt agent\'ının kayıt kuralları"\nuser-invocable: false\n---\n\n{kayit}'
+        dosyalar[f"{METIN['kayit']}/SKILL.md"] = f'---\nname: {METIN["kayit"]}\ndescription: "{METIN["kayit_aciklama"]}"\nuser-invocable: false\n---\n\n{kayit}'
     else:
         dosyalar["vites/kayit.md"] = kayit
     if ad == "codex":
         for k, (_, menu, _) in KOMUTLAR.items():
-            dosyalar[f"{k}/agents/openai.yaml"] = OPENAI_YAML.format(k, menu or "Görevi zorluğuna göre uygun modele yaptırır")
+            dosyalar[f"{k}/agents/openai.yaml"] = OPENAI_YAML.format(k, menu or METIN["kisa"])
             dosyalar[f"{k}/assets/logo.svg"] = logo
     if ad == "antigravity":  # logonun çevresinde %10 saydam boşluk ister
         dosyalar = {"vites/skills/" + y: s for y, s in dosyalar.items()}
-        dosyalar["vites/plugin.json"] = json.dumps(ANTIGRAVITY_EKLENTI, ensure_ascii=False, indent=2) + "\n"
+        dosyalar["vites/plugin.json"] = json.dumps({**ANTIGRAVITY_EKLENTI, "description": METIN["kisa"]}, ensure_ascii=False, indent=2) + "\n"
         dosyalar["vites/assets/logo.svg"] = logo.replace('viewBox="0 0 512 512"', 'viewBox="-64 -64 640 640"')
     return dosyalar
+
+def yaz(kok, dosyalar):
+    for yol, s in dosyalar.items():
+        (kok / yol).parent.mkdir(parents=True, exist_ok=True)
+        (kok / yol).write_text(s, encoding="utf-8", newline="\n")
+
+def sil(kok, yollar):
+    """Yalnızca verilen dosyaları ve boş kalan klasörlerini siler."""
+    for yol in yollar:
+        f = kok / yol
+        f.unlink(missing_ok=True)
+        for k in f.parents:
+            if k == kok or not k.is_dir() or any(k.iterdir()):
+                break
+            k.rmdir()
 
 def main():
     kok = Path(__file__).parent
     arg = sys.argv[1:]
-    if arg and arg[0] != "--kur" or set(arg[1:]) - set(PLATFORMLAR):
-        sys.exit("Kullanım: python uret.py [--kur [claude] [codex] [antigravity]]")
-    kurulacak = (arg[1:] or PLATFORMLAR) if arg else []
+    if arg and arg[0] not in ("--kur", "--install") or set(arg[1:]) - set(PLATFORMLAR):
+        sys.exit("Kullanım / usage: python uret.py [--kur | --install [claude] [codex] [antigravity]]")
+    kurulacak = (arg[1:] or list(PLATFORMLAR)) if arg else []
+    kurulan_dil = "en" if arg[:1] == ["--install"] else "tr"
     (kok / "dist").mkdir(exist_ok=True)
-    ayar = Path("~/.vites/ayar.md").expanduser()
-    if kurulacak and not ayar.exists():  # var olan ayar kullanıcınındır, dokunma
+    hepsi = {}
+    for dil in ("tr", "en"):
+        dil_sec(dil)
+        for ad, p in PLATFORMLAR.items():
+            hepsi[dil, ad] = dosyalar = uret(ad)
+            yaz(kok / DIL["skills"] / ad, dosyalar)
+            with zipfile.ZipFile(kok / "dist" / p["zip"].replace(".zip", DIL["ek"] + ".zip"), "w", zipfile.ZIP_DEFLATED) as z:
+                for yol, s in dosyalar.items():
+                    z.writestr(yol, s)
+            print(dil, ad, len(dosyalar), "->", f"{DIL['skills']}/{ad}")
+    if not kurulacak:
+        return
+    dil_sec(kurulan_dil)
+    ayar = Path(DIL["ayar"]).expanduser()
+    if not ayar.exists():  # var olan ayar kullanıcınındır, dokunma
         ayar.parent.mkdir(exist_ok=True)
         ayar.write_text(ayar_metni(), encoding="utf-8", newline="\n")
-    for ad, p in PLATFORMLAR.items():
-        dosyalar = uret(ad)
-        hedefler = [kok / "skills" / ad] + ([Path(p["kur"].removesuffix("/vites/skills")).expanduser()] if ad in kurulacak else [])
-        for h in hedefler:
-            for yol, s in dosyalar.items():
-                (h / yol).parent.mkdir(parents=True, exist_ok=True)
-                (h / yol).write_text(s, encoding="utf-8", newline="\n")
-        with zipfile.ZipFile(kok / "dist" / p["zip"], "w", zipfile.ZIP_DEFLATED) as z:
-            for yol, s in dosyalar.items():
-                z.writestr(yol, s)
+    for ad in kurulacak:
+        dosyalar, oteki = hepsi[kurulan_dil, ad], hepsi["tr" if kurulan_dil == "en" else "en", ad]
+        hedef = Path(PLATFORMLAR[ad]["kur"].removesuffix("/vites/skills")).expanduser()
+        yaz(hedef, dosyalar)
+        sil(hedef, set(oteki) - set(dosyalar))  # iki dil birlikte kurulursa komutlar iki kez görünür
         # Eski kurulum yerleri kalırsa skill iki kez görünür; Antigravity ~/.agents/skills klasörünü de okur.
-        eski = Path({"codex": "~/.agents/skills", "antigravity": "~/.gemini/config/skills"}.get(ad, "/yok")).expanduser()
-        for yol in dosyalar if ad in kurulacak and ad != "claude" else []:
-            f = eski / yol.removeprefix("vites/skills/")
-            f.unlink(missing_ok=True)
-            for k in f.parents:
-                if k == eski or not k.is_dir() or any(k.iterdir()):
-                    break
-                k.rmdir()
-        print(ad, len(dosyalar), "dosya ->", *hedefler[1:] or ["yalnızca skills/"])
+        if ad != "claude":
+            eski = Path({"codex": "~/.agents/skills", "antigravity": "~/.gemini/config/skills"}[ad]).expanduser()
+            sil(eski, [y.removeprefix("vites/skills/") for y in {**dosyalar, **oteki}])
+        print(kurulan_dil, ad, "->", hedef)
 
 if __name__ == "__main__":
     main()

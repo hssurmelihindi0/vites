@@ -7,7 +7,7 @@ description: "🕹️ Proje notunu çıkarır. Yalnızca /vites-proje yazılırs
 
 `.vites/proje.md`yi vites 1 alt agent'a (haiku) yazdır, en fazla 30 satır: proje nedir, ana klasörler, dosyalarda görülen test, derleme ve çalıştırma komutları, dokunulmayacaklar, hep vites 3 sayılacak yollar (ödeme, yetki, veri taşıma gibi). Dosya varsa kullanıcının yazdıklarını koru. Şifre ve anahtar yazma. Kendin araştırma.
 
-Kullanıcının ayarı, varsa burada:
+Kullanıcının ayarı, varsa burada (yoksa dosyayı arama):
 
 @~/.vites/ayar.md
 

@@ -1,0 +1,9 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "vites",
+  "displayName": "vites",
+  "version": "1.3.0",
+  "license": "MIT",
+  "logo": "assets/logo.svg",
+  "description": "Hands a task to the model that fits its difficulty"
+}

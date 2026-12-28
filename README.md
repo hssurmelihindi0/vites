@@ -2,13 +2,15 @@
 
 # vites
 
+**Türkçe** | [English](README.en.md)
+
 Her işe en güçlü modeli harcama. **vites**, verdiğin görevin zorluğunu tartar, gerekirse böler ve her parçayı uygun modele yaptırır: basit iş ucuz modele, zor ve riskli iş güçlü modele gider.
 
 Claude Code, Codex ve Antigravity'de çalışır. Yalnızca sen çağırınca devreye girer.
 
 [Kurulum](#kurulum) · [Komutlar](#komutlar) · [Modelleri değiştirmek](#modelleri-değiştirmek) · [Bilmen gerekenler](#bilmen-gerekenler)
 
-> **English:** A skill for Claude Code, Codex and Antigravity. It weighs a task and hands each part to a cheaper or stronger model depending on difficulty, then checks the result. It runs only when you call it. The skill text and its replies are in Turkish.
+> **English:** Hands each task to a model that fits its difficulty, in Claude Code, Codex and Antigravity. [Read in English](README.en.md)
 
 ## Nasıl çalışır
 
@@ -80,6 +82,8 @@ Eski sürümü elle kurduysan önce `~/.agents/skills/vites` ve `~/.gemini/confi
 
 </details>
 
+İngilizce sürüm için `--kur` yerine `--install` yaz. İki sürüm birbirinin yerine geçer; notları ve ayarları ayrıdır.
+
 ## Komutlar
 
 | Yazım | Ne yapar |
@@ -134,13 +138,14 @@ Notlar projenin kökündeki `.vites` klasöründe durur ve üç platformda da or
 
 ## Skill'i geliştirmek
 
-`skills/` altındaki dosyaları elle düzenleme; üretilirler.
+`skills/` ve `skills-en/` altındaki dosyaları elle düzenleme; üretilirler.
 
 - Kurallar: [kaynak/](kaynak/)
 - Başlangıç modelleri: [uret.py](uret.py) içindeki `PLATFORMLAR`
 - Komutlar: aynı dosyadaki `KOMUTLAR`
+- İngilizce sürüm: [kaynak/en/](kaynak/en/) ve [ingilizce.py](ingilizce.py); bir kuralı değiştirince ikisini de güncelle
 
-Sonra `python uret.py` çalıştır. `skills/` yenilenir, paylaşım zip'leri `dist/` altına yazılır.
+Sonra `python uret.py` çalıştır. İkisi de yenilenir, paylaşım zip'leri `dist/` altına yazılır.
 
 ## Simge
 

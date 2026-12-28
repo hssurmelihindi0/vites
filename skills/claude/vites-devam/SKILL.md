@@ -20,7 +20,7 @@ Görev, `.vites/devir.md`deki `Kalan` bölümüdür; kullanıcı ek bir şey yaz
 | 2 | Tarifi belli iş: kod, test, belge, rapor, nedeni bilinen hata | `sonnet` | `medium` |
 | 3 | Mimari karar, nedeni bilinmeyen hata, güvenlik, para, veri kaybı riski, eşzamanlılık, geri alınması zor değişiklik | `opus` | `high` |
 
-Kullanıcının ayarı, varsa burada:
+Kullanıcının ayarı, varsa burada (yoksa dosyayı arama):
 
 @~/.vites/ayar.md
 

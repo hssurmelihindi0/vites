@@ -1,0 +1,8 @@
+interface:
+  display_name: "vites-2"
+  short_description: "Runs the task in gear 2: well-specified work"
+  icon_small: "./assets/logo.svg"
+  icon_large: "./assets/logo.svg"
+  brand_color: "#FFC20E"
+policy:
+  allow_implicit_invocation: false
