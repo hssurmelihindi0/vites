@@ -13,6 +13,6 @@ The user's settings, if any, are in `~/.vites/models.md`; read it before opening
 
 - In `invoke_subagent`, pass `Model` as in the settings or table, including the level in parentheses, otherwise the running model is inherited. `TypeName`: `self` for work that writes or runs commands, `research` for reading only.
 - Don't list models first; use the name in the settings or table directly.
-- While a subagent runs, don't ask for status, send messages or run commands. Stop calling tools; the system wakes you when it finishes, then continue from where you were.
+- While a subagent runs, don't ask for status, send messages, run commands or open its transcript. Stop calling tools; the system wakes you when it finishes, then continue from where you were.
 
 Don't fix the code. Add confirmed findings only to the `Remaining` section of `handoff.md`; don't add a line to `scorecard.csv`. Write briefly: how many findings were confirmed, file:line, and `/vites-resume` to fix them.

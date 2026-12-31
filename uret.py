@@ -8,12 +8,13 @@ import json, re, sys, zipfile
 from pathlib import Path
 import ingilizce
 
+SURUM = "1.4.0"
 DIL = dict(kaynak="kaynak", skills="skills", ek="", ayar="~/.vites/ayar.md")
 
 ISLER = [
     "Birkaç araç çağrılık, az okumalı iş, kısa soru, tek yerde düzeltme",
     "Muhakemesiz iş: tarama, listeleme, veri çıkarma, dosya başına kısa özet, kuralı belli toplu değişiklik, kayıt",
-    "Tarifi belli iş: kod, test, belge, rapor, nedeni bilinen hata",
+    "Tarifi belli iş, büyük olsa da: kod, test, belge, rapor, nedeni bilinen hata",
     "Mimari karar, nedeni bilinmeyen hata, güvenlik, para, veri kaybı riski, eşzamanlılık, geri alınması zor değişiklik",
 ]
 SABIT = "Vites sabit: {}. Risk yükseğini istiyorsa plandan önce tek satır uyar, yine de bu vitesle yap; büyütmeden önce sor."
@@ -43,13 +44,14 @@ PLATFORMLAR = {
         # Komut mesajın sonuna yazılırsa Claude Code yüklemez; bu yüzden ana skill'in açıklaması modele açıktır.
         ACIKLAMA="🕹️ Kullanıcının mesajında /vites geçiyorsa (başta, ortada, sonda) bu skill'i, /vites-… geçiyorsa o addaki skill'i kullan; yoksa kullanma. Görevi zorluğuna uygun modele yaptırır.",
         YUKSEK_EFFORT="Oturum effort'u `xhigh` veya üstüyse `medium` öner.",
-        BEKLEME="Alt agent çalışırken durum sorma, mesaj atma, komut çalıştırma. Bitince sistem haber verir.",
+        BEKLEME="Alt agent çalışırken durum sorma, mesaj atma, komut çalıştırma, dökümünü açma. Bitince sistem haber verir.",
         BILINEN="haiku;sonnet;opus;fable", YASAKLI="fable",
+        MODELIM="Açık modelin adı sistem istemindedir.",
         # @yol: Claude Code dosyayı skill yüklenirken içeri alır; Read ve cat proje dışında izin ister.
         AYAR="Kullanıcının ayarı, varsa burada (yoksa dosyayı arama):\n\n@~/.vites/ayar.md\n\n", ILKKOMUT="",
         LISTE="Agent aracının `model` alanında yazan seçenekler; komut çalıştırma. Sürüm seçilemez, Claude Code o ailenin kendi belirlediği sürümünü açar; sorulursa söyle.",
         YENI="Bitirirken Agent aracının tanımındaki `model` seçeneklerini ayarın `Bilinen: claude` satırıyla karşılaştır; orada olmayan ad yenidir. Araç çağırma. Ayar veya yeni yoksa geç.",
-        KOTA="`get_usage` aracı varsa (masaüstü uygulaması) vites 2-3 işten önce bir kez kullan; yüklemesi de tek komut sınırına girmez.",
+        KOTA="`get_usage` aracı varsa (masaüstü uygulaması) vites 2-3 işi devretmeden önce bir kez kullan; yüklemesi tek komut sınırına girmez.",
         YASAK="`fable`, `xhigh`, `max` kullanma.",
         DEVRET="- Agent aracında `model`i her seferinde yaz, yoksa açık olan model devralınır; bu yüzden `fork` da kullanma. `effort` alanı varsa tablodakini ver.",
     ),
@@ -59,13 +61,14 @@ PLATFORMLAR = {
         CAGRI="$vites", PLATFORM="codex", KM="gpt-6.2-sol", KONTROLCU="`gpt-6.2-sol`, effort `high`",
         ACIKLAMA="Görevi zorluğuna uygun modele yaptırır. Yalnızca $vites ile çağrılınca çalışır.",
         YUKSEK_EFFORT="Oturum effort'u `xhigh` veya üstüyse `medium` öner.",
-        BEKLEME="Alt agent çalışırken durum sorma, mesaj atma, komut çalıştırma. Tek uzun bekleme yap.",
+        BEKLEME="Alt agent çalışırken durum sorma, mesaj atma, komut çalıştırma, dökümünü açma. Tek bekleme yap: `timeout_ms: 3600000` (bitince hemen döner).",
         BILINEN="gpt-6.3-astra;gpt-6.2-astra;gpt-6-astra;gpt-6.2-sol;gpt-6.1-sol;gpt-6-sol;gpt-6.1-terra;gpt-6-luna;gpt-5.6-luna", YASAKLI="-",
         AYAR="Kullanıcının ayarı varsa `~/.vites/ayar.md`dedir; alt agent açmadan veya plan yazmadan önce oku.",
+        MODELIM="Açık modeli yalnızca devretmeden hemen önce şu komutla oku; çıktı boşsa bilmiyorsun: `if($env:CODEX_THREAD_ID){gci ~/.codex/sessions -r \"*$env:CODEX_THREAD_ID.jsonl\" -ea 0 | gc -Encoding utf8 | sls '\"type\":\"turn_context\"' | select -Last 1 | % { [regex]::Match($_.Line,'\"model\":\"([^\"]+)\"').Groups[1].Value }}`.",
         ILKKOMUT="ayarı ve yeni modelleri (`$a=gc ~/.vites/ayar.md -Raw -Encoding utf8; $a; if($a){gc ~/.codex/models_cache.json -Raw -Encoding utf8 | ConvertFrom-Json | % models | ? visibility -eq list | ? {!$a.Contains(\";$($_.slug);\")} | % {'YENI '+$_.slug+': '+$_.description}}`), ",
         LISTE="`gc ~/.codex/models_cache.json -Raw -Encoding utf8 | ConvertFrom-Json | % models | ? visibility -eq list | % {$_.slug+': '+$_.description+' ['+($_.supported_reasoning_levels.effort -join ',')+']'}`. Dosyayı yazdırma.",
         YENI="İlk komutun `YENI` satırları yeni modellerdir; yoksa geç.",
-        KOTA="`~/.codex/sessions` altındaki en yeni `.jsonl`de son `used_percent` (kalan = 100 - değer; `window_minutes` 10080 haftalıktır). Dosyayı yazdırma. PowerShell: `gci ~/.codex/sessions -r *.jsonl | sort LastWriteTime | select -Last 5 | sls 'used_percent\":[0-9.]+,\"window_minutes\":[0-9]+' | select -Last 1 | % { $_.Matches.Value }`",
+        KOTA="`~/.codex/sessions` altındaki en yeni `.jsonl`de son `used_percent` (kalan = 100 - değer; `window_minutes` 10080 haftalıktır). Dosyayı yazdırma. PowerShell: `gci ~/.codex/sessions -r *.jsonl -ea 0 | sort LastWriteTime | select -Last 5 | sls 'used_percent\":[0-9.]+,\"window_minutes\":[0-9]+' | select -Last 1 | % { $_.Matches.Value }`",
         YASAK="`xhigh`, `max`, `ultra` effort verme.",
         DEVRET="""- `spawn_agent`te `model` ve `reasoning_effort`u her seferinde ver, yoksa açık olan ayarlar devralınır. Geçmişi aktarma (`fork_turns: "none"`).
 - Ayardaki veya tablodaki adı doğrudan kullan; modelleri önceden listeleme.""",
@@ -76,9 +79,10 @@ PLATFORMLAR = {
         CAGRI="/vites", PLATFORM="antigravity", KM="Gemini Neon (High)", KONTROLCU="`Gemini Neon (High)`, `TypeName` `self`",
         ACIKLAMA="Yalnızca kullanıcı /vites yazarsa kullan. Görevi zorluğuna uygun modele yaptırır.",
         YUKSEK_EFFORT="Oturumun düşünme seviyesi `XHigh` veya üstüyse `Medium` öner.",
-        BEKLEME="Alt agent çalışırken durum sorma, mesaj atma, komut çalıştırma. Araç çağırmayı bırak; bitince sistem seni uyandırır, kaldığın adımdan sürdür.",
+        BEKLEME="Alt agent çalışırken durum sorma, mesaj atma, komut çalıştırma. Dökümünü açma, araç çağırmayı bırak; bitince sistem seni uyandırır, kaldığın adımdan sürdür.",
         BILINEN="Gemini Neon;Gemini Helium;Gemini Hydrogen;Gemini Carbon;Orchestrator", YASAKLI="Gemini Carbon, Orchestrator",
         AYAR="Kullanıcının ayarı varsa `~/.vites/ayar.md`dedir; alt agent açmadan veya plan yazmadan önce dosya aracıyla değil komutla oku (`gc ~/.vites/ayar.md -Encoding utf8` veya `cat`); proje dışı okumada dosya aracı izne takılır.",
+        MODELIM="Açık modeli yalnızca sistem istemin adını seviyesiyle (`(High)` gibi) yazıyorsa bilirsin; tahmin etme.",
         ILKKOMUT="ayarı, ",
         LISTE="`invoke_subagent` aracının `Model` alanında yazan seçenekler (açıklamaları yoktur); komut çalıştırma, `agy models` sandbox'ta çalışmaz.",
         YENI="Bitirirken `invoke_subagent` aracının tanımındaki `Model` seçeneklerini, seviyeleri atıp (`Gemini Neon (High)` → `Gemini Neon`) ayarın `Bilinen: antigravity` satırıyla karşılaştır; orada olmayan `Gemini …` adı yenidir. Araç çağırma. Ayar dosyası veya yeni yoksa geç. Açıklamasını bilmiyorsan `açıklaması yok` yaz.",
@@ -92,7 +96,9 @@ METIN = dict(
     vites="Vites", ne_zaman="Ne zaman", verme="verme", kontrol="kontrol", yasak="yasak", bilinen="Bilinen",
     ayar_baslik="# vites ayarı", ayar_not="Değiştirmek için: /vites-ayar (Codex'te $vites-ayar) veya elle.",
     ayar_bilinen="Bilinen modeller yeniden önerilmez.",
-    bos=" Başka metin yoksa sor ve dur.", devam="vites-devam", kayit="vites-kayit",
+    bos=" Başka metin yoksa sor ve dur.", devam="vites-devam", kayit="vites-kayit", altagent="vites-altagent",
+    altagent_aciklama="vites alt agent açma ve çapraz kontrol kuralları",
+    alt_oku_skill="Skill aracıyla `vites-altagent` skill'ini yükle", alt_oku_dosya="{}/vites/altagent.md dosyasını oku",
     kayit_aciklama="vites alt agent'ının kayıt kuralları",
     alt_skill="Skill aracıyla `vites-<ad>` skill'ini yükle ve uygula", alt_dosya="{}/vites-<ad>/SKILL.md dosyasını oku ve uygula",
     kayit_skill="Skill aracıyla `vites-kayit` skill'ini yükle", kayit_dosya="{}/vites/kayit.md dosyasını oku",
@@ -114,7 +120,7 @@ ANTIGRAVITY_EKLENTI = {
     "$schema": "https://antigravity.google/schemas/v1/plugin.json",
     "name": "vites",
     "displayName": "vites",
-    "version": "1.3.0",
+    "version": SURUM,
     "license": "MIT",
     "logo": "assets/logo.svg",
 }
@@ -148,28 +154,37 @@ def ayar_metni():
     out += [f"- {METIN['bilinen']}: {p['PLATFORM']} ;{p['BILINEN']};" for p in ps]
     return "\n".join(out) + "\n"
 
+def oku(n):
+    return (Path(__file__).parent / DIL["kaynak"] / f"{n}.md").read_text(encoding="utf-8")
+
+def doldur(ad, metin, **ek):
+    """Platformun yer tutucularını doldurur."""
+    p = PLATFORMLAR[ad]
+    d = {k: v for k, v in p.items() if k.isupper()}
+    d.update(TABLO=tablo(p), M1=p["modeller"][0][0], M2=p["modeller"][1][0], M3=p["modeller"][2][0],
+             M1TAM=", ".join(x for x in p["modeller"][0] if x != "verme"), ALTKOMUT=METIN["alt_skill"] if ad == "claude" else METIN["alt_dosya"].format(p["kur"]),
+             KAYITOKU=METIN["kayit_skill"] if ad == "claude" else METIN["kayit_dosya"].format(p["kur"]),
+             ALTOKU=METIN["alt_oku_skill"] if ad == "claude" else METIN["alt_oku_dosya"].format(p["kur"]),
+             AYARMETNI=ayar_metni(), CAPRAZ=CAPRAZ.format(p["KONTROLCU"]), **ek)
+    for _ in range(2):  # MOD metninin içinde de yer tutucu var
+        metin = re.sub(r"\{\{(\w+)\}\}", lambda m: d[m[1]], metin)
+    assert "{{" not in metin, ad
+    return metin
+
 def skill(ad, komut):
     """Bir komutun SKILL.md metni."""
     p = PLATFORMLAR[ad]
     kaynak, menu, mod = KOMUTLAR[komut]
-    oku = lambda n: (Path(__file__).parent / DIL["kaynak"] / f"{n}.md").read_text(encoding="utf-8")
     cagri = p["CAGRI"][0] + komut
-    d = {k: v for k, v in p.items() if k.isupper()}
     gorev = GOREV.format(cagri) + (METIN["bos"] if kaynak == "ana" and komut != METIN["devam"] else "")
-    d.update(TABLO=tablo(p), M1=p["modeller"][0][0], M2=p["modeller"][1][0], M3=p["modeller"][2][0],
-             M1TAM=", ".join(x for x in p["modeller"][0] if x != "verme"), ALTKOMUT=METIN["alt_skill"] if ad == "claude" else METIN["alt_dosya"].format(p["kur"]),
-             KAYITOKU=METIN["kayit_skill"] if ad == "claude" else METIN["kayit_dosya"].format(p["kur"]), KAYIT=oku("kayit"),
-             GOREV=gorev, MOD=mod, AYARMETNI=ayar_metni(), CAPRAZ=CAPRAZ.format(p["KONTROLCU"]))
     govde = oku(kaynak)
     if komut == "vites-plan":
         govde = govde.split("<!-- plan burada biter -->")[0]
     govde = govde.replace("<!-- plan burada biter -->\n", "")
-    for _ in range(2):  # MOD metninin içinde de yer tutucu var
-        govde = re.sub(r"\{\{(\w+)\}\}", lambda m: d[m[1]], govde)
-    assert "{{" not in govde, (ad, komut)
+    govde = doldur(ad, govde, GOREV=gorev, MOD=mod, KAYIT=oku("kayit"))
     aciklama = p["ACIKLAMA"] if menu is None else METIN.get(f"menu_{ad}", "{menu}").format(menu=menu, cagri=cagri)
     on = f"name: {komut}\ndescription: {json.dumps(aciklama, ensure_ascii=False)}\n"
-    if (ad, kaynak) == ("claude", "ayar"):
+    if ad == "claude" and kaynak in ("ayar", "karne"):
         on += "allowed-tools: Read(~/.vites/**), Edit(~/.vites/**)\n"
     return f"---\n{on}---\n\n# {komut}\n\n{govde}"
 
@@ -178,11 +193,13 @@ def uret(ad):
     kok = Path(__file__).parent
     logo = (kok / "gorsel" / "logo.svg").read_text(encoding="utf-8")
     dosyalar = {f"{k}/SKILL.md": skill(ad, k) for k in KOMUTLAR}
-    kayit = (kok / DIL["kaynak"] / "kayit.md").read_text(encoding="utf-8")
-    if ad == "claude":  # Claude Code proje dışındaki dosyayı okumaya izin sorar; skill olarak yüklenince sormaz
-        dosyalar[f"{METIN['kayit']}/SKILL.md"] = f'---\nname: {METIN["kayit"]}\ndescription: "{METIN["kayit_aciklama"]}"\nuser-invocable: false\n---\n\n{kayit}'
-    else:
-        dosyalar["vites/kayit.md"] = kayit
+    kayit = oku("kayit")
+    # Ana skill her çağrıda okunur; bu ikisi yalnızca gerektiğinde.
+    for n, metin in (("kayit", kayit), ("altagent", doldur(ad, oku("altagent")))):
+        if ad == "claude":  # Claude Code proje dışındaki dosyayı okumaya izin sorar; skill olarak yüklenince sormaz
+            dosyalar[f"{METIN[n]}/SKILL.md"] = f'---\nname: {METIN[n]}\ndescription: "{METIN[n + "_aciklama"]}"\nuser-invocable: false\n---\n\n{metin}'
+        else:
+            dosyalar[f"vites/{n}.md"] = metin
     if ad == "codex":
         for k, (_, menu, _) in KOMUTLAR.items():
             dosyalar[f"{k}/agents/openai.yaml"] = OPENAI_YAML.format(k, menu or METIN["kisa"])
@@ -197,6 +214,17 @@ def yaz(kok, dosyalar):
     for yol, s in dosyalar.items():
         (kok / yol).parent.mkdir(parents=True, exist_ok=True)
         (kok / yol).write_text(s, encoding="utf-8", newline="\n")
+
+def pazar():
+    """Claude Code eklenti listesi: kopya yok, üretilen klasörleri gösterir."""
+    eklentiler = []
+    for dil, ad, aciklama in (("tr", "vites", "Görevi zorluğuna uygun modele yaptırır (Türkçe)"),
+                              ("en", "vites-en", "Hands each task to a model that fits its difficulty (English)")):
+        dil_sec(dil)
+        eklentiler.append({"name": ad, "source": "./", "description": aciklama, "version": SURUM,
+                           "license": "MIT", "skills": [f"./{DIL['skills']}/claude"]})
+    liste = {"name": "vites", "owner": {"name": "hssurmelihindi0"}, "description": "vites skill", "plugins": eklentiler}
+    return json.dumps(liste, ensure_ascii=False, indent=2) + "\n"
 
 def sil(kok, yollar):
     """Yalnızca verilen dosyaları ve boş kalan klasörlerini siler."""
@@ -226,6 +254,7 @@ def main():
                 for yol, s in dosyalar.items():
                     z.writestr(yol, s)
             print(dil, ad, len(dosyalar), "->", f"{DIL['skills']}/{ad}")
+    yaz(kok, {".claude-plugin/marketplace.json": pazar()})
     if not kurulacak:
         return
     dil_sec(kurulan_dil)

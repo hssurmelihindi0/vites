@@ -4,7 +4,7 @@
 
 **Türkçe** | [English](README.en.md)
 
-Her işe en güçlü modeli harcama. **vites**, verdiğin görevin zorluğunu tartar, gerekirse böler ve her parçayı uygun modele yaptırır: basit iş ucuz modele, zor ve riskli iş güçlü modele gider.
+Her işe en güçlü modeli harcama. Oturumu orta güçteki **vites 2** modeliyle açarsın; işi, zor olanı da, önce o dener. **vites** yalnızca takıldığında güçlü modeli devreye sokar.
 
 Claude Code, Codex ve Antigravity'de çalışır. Yalnızca sen çağırınca devreye girer.
 
@@ -28,19 +28,31 @@ vites önce planını tek satırla söyler, sonra onay beklemeden başlar. Örne
 
 ```mermaid
 flowchart TD
-    A["/vites görev"] --> B{Ne kadar zor?}
-    B -->|tarama, özet| C[Vites 1]
-    B -->|tarifi belli iş| D[Vites 2]
-    B -->|zor veya riskli| E[Vites 3]
-    C --> F{Doğru mu?}
-    D --> F
-    E --> F
-    F -->|evet| G[Bitti]
-    F -->|yanlış| H[Bir üst vites]
-    H --> F
+    A["/vites görev"] --> B[Açık model kendisi yapar]
+    B --> C{Test geçti mi?}
+    C -->|hayır| D[Bir kez kendisi düzeltir]
+    D --> F{Hâlâ kalıyor mu?}
+    F -->|evet: takıldı| E[Vites 3 modeli]
+    F -->|hayır| C
+    C -->|evet| G[Bitti]
+    E -->|o da çözemedi| H[Durur, anlatır]
 ```
 
-Vites 3 de çözemezse durur ve bulduklarını anlatır. Kısa soruları alt agent açmadan, açık olan modelle kendisi yapar (vites 0).
+Takılmak şudur: düzeltmeden sonra test veya kontrol hâlâ kalıyor, ya da nedeni bulunamıyor veya riskin giderildiğini gösteren bir test yazılıp çalıştırılamıyor. Güçlü model sıfırdan başlamaz; ne denendiğini ve kalan komutu alır, işi yerinde düzeltir.
+
+Vites 3 işlerinde (para, güvenlik, veri kaybı riski gibi) asıl riski gören bir test ve bir çapraz kontrol istenir. Alt agent'a iş şu durumlarda da gider: `/vites-1`, `-2`, `-3` yazarsan, büyük bağımsız parçalar aynı anda yürüyecekse veya konuşma çok uzadıysa.
+
+## Oturumu vites 2 modeliyle aç
+
+vites oturumun modelini değiştiremez; bunu sen seçersin.
+
+| Platform | Nasıl |
+|---|---|
+| Claude Code | `/model sonnet` yaz (veya `claude --model sonnet`) |
+| Codex | `codex -m gpt-6.2-sol` ile başlat veya `/model` ile seç |
+| Antigravity | Model menüsünden `Gemini Neon (Medium)` seç |
+
+Güçlü modeli baştan istiyorsan `/vites-3` yaz.
 
 ## Vitesler
 
@@ -51,11 +63,20 @@ Vites 3 de çözemezse durur ve bulduklarını anlatır. Kısa soruları alt age
 | 2 | Tarifi belli kod, test, belge | Sonnet, medium | gpt-6.2-sol, medium | Gemini Neon (Medium) |
 | 3 | Mimari, nedeni bilinmeyen hata, para, güvenlik | Opus, high | gpt-6.3-astra, high | Gemini Neon (High) |
 
-Bunlar başlangıç modelleridir; [değiştirebilirsin](#modelleri-değiştirmek). Kararsız kalırsa üst vitesi seçer. Sonuç yanlış çıkarsa işi bir üst vitese verir. Kod veya veri değiştiren vites 3 işleri, testi geçtikten sonra yeni bir alt agent'a bir kez daha kontrol ettirir.
+Bunlar başlangıç modelleridir; [değiştirebilirsin](#modelleri-değiştirmek). Tablodaki vites 1 ve 2 modelleri yalnızca alt agent açılırken kullanılır; vites 3 modeli de yalnızca takılınca veya `/vites-3` ile açılır. Riskte kararsız kalırsa işi vites 3 sayar. Kod veya veri değiştiren vites 3 işleri, testi geçtikten sonra yeni bir alt agent'a bir kez daha kontrol ettirir.
 
 ## Kurulum
 
-Git ve Python 3 varsa:
+Claude Code'da eklenti olarak, Git ve Python gerekmeden:
+
+```text
+/plugin marketplace add hssurmelihindi0/vites
+/plugin install vites@vites
+```
+
+Sonra yeni bir oturum aç ve `/vites-ayar` yaz. Uzun adlar (`/vites:vites`) da çalışır. İngilizcesi `vites-en@vites`; ikisinden yalnızca birini kur, komut adları çakışır. Aşağıdaki yolla daha önce kurduysan ikisini birden tutma.
+
+Codex ve Antigravity için (Claude Code'da da olur), Git ve Python 3 varsa:
 
 ```bash
 git clone https://github.com/hssurmelihindi0/vites.git
@@ -96,7 +117,7 @@ Eski sürümü elle kurduysan önce `~/.agents/skills/vites` ve `~/.gemini/confi
 | `/vites-devam` | `devir.md`de kalan işi sürdürür |
 | `/vites-kontrol` | Son işi başka bir alt agent'a inceletir |
 | `/vites-ayar` | Viteslerdeki modelleri gösterir, değiştirir |
-| `/vites-karne` | Hangi modelin ne kadar başarılı olduğunu özetler |
+| `/vites-karne` | Hangi modelin ne kadar başarılı olduğunu özetler, takıldığı iş türünü söyler ve model önerir |
 
 Codex'te `/` yerine `$` yazılır: `$vites`, `$vites-plan`.
 
@@ -112,7 +133,7 @@ Viteslerin modelleri `~/.vites/ayar.md` dosyasındadır. Üç platform aynı dos
 | `/vites-ayar 2 codex gpt-6.2-sol high` | Vites 2'nin Codex modelini değiştirir |
 | `/vites-ayar yenile` | Yeni modelleri arar, geçmek isteyip istemediğini sorar |
 
-Yeni bir model çıkarsa vites, işin sonunda tek satırla önerir. Sen "evet" demeden hiçbir vitesin modeli değişmez; "hayır" dersen o model bir daha önerilmez. Vites sayısı 3'te sabittir.
+Yeni bir model çıkarsa vites, alt agent açtığı bir işin sonunda tek satırla önerir. Sen "evet" demeden hiçbir vitesin modeli değişmez; "hayır" dersen o model bir daha önerilmez. Vites sayısı 3'te sabittir.
 
 Claude Code alt agent'larda yalnızca `haiku`, `sonnet`, `opus` gibi aile adlarını kabul eder. Ailenin hangi sürümünün açılacağına Claude Code karar verir.
 
@@ -128,13 +149,31 @@ Notlar projenin kökündeki `.vites` klasöründe durur ve üç platformda da or
 
 `devir.md` ve `karne.csv` git'e girmez.
 
+Açık modelin sorunsuz bitirdiği iş karneye yazılmaz. Bu yüzden sayılar, özellikle vites 2'de, başarı oranı değildir.
+
+Karne sorunları kendisi de fark eder: aynı vites ve modelin son 10 (veya daha az) kaydından 3'ü veya fazlası kaldıysa iş sonunda başka bir model önerip `evet / hayır` diye sorar. `evet` demeden hiçbir şey değişmez; `hayır` dersen aynı öneriyi tekrarlamaz.
+
 ## Bilmen gerekenler
 
-- **Tasarruf oranı ölçülmedi.** Kayıt ve çapraz kontrol de token harcar. Çok küçük işte vites kullanmak daha pahalıya gelebilir.
+- **Testin göstermediği hata kaçabilir.** Orta model takılmadıkça güçlü model devreye girmez. Yanlış ama testi geçen bir sonucu yalnızca vites 3 işlerindeki çapraz kontrol yakalayabilir, o da her zaman değil.
+- **Tek başına orta model daha ucuzdur.** vites'in kontrolleri de token harcar; [ölçüm](#ölçüm) aşağıda.
+- **Takılınca güçlü modele geçiş kanıtlanmadı.** Orta model denemelerde hiç takılmadı. Çok hafif bir modelle yapılan 8 denemenin hiçbirinde işi güçlü modele vermedi. Takıldığını görürsen `/vites-3` yaz.
 - **Uzun konuşma pahalıdır.** Ana oturum her adımda bütün konuşmayı yeniden okur; vites'i yeni oturumda kullanmak daha az harcar.
 - **Vites 3 yavaştır.** Denemelerde tek bir iş yaklaşık 2 ile 10 dakika arasında sürdü.
 - **Antigravity'de otomatik çağrılma tamamen kapatılamıyor.** Skill, mesajda `/vites` yoksa kendini uygulamamasını söyler.
 - **Model adları eskir.** Başlangıç modelleri Aralık 2026'ya aittir ve hesabında açık olmayabilir. Bir model açılmazsa vites yerine başkasını kendisi seçmez, sana sorar.
+
+## Ölçüm
+
+Codex'te 6 küçük kodlama görevi, 9 deneme. Maliyet, her görevden bir denemenin liste fiyatıyla toplamıdır.
+
+| Yol | Maliyet | Gizli testi geçen |
+|---|---|---|
+| Yalnız orta model (gpt-6.2-sol medium) | 0,49 $ | 7/9 |
+| Orta model + vites | 0,98 $ | 7/9 |
+| Yalnız güçlü model (gpt-6.3-astra high) | 2,24 $ | 7/9 |
+
+En büyük tasarruf oturumu orta modelle açmaktan geliyor. vites'in ek maliyeti çoğunlukla riskli işlerdeki çapraz kontrolden: testlerin görmediği birkaç hata buldu, ama geçen deneme sayısını değiştirmedi. Örnek küçük, görevler yapay; Claude Code ve Antigravity'de bu çalışma biçimi ölçülmedi.
 
 ## Skill'i geliştirmek
 

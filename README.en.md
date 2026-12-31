@@ -4,7 +4,7 @@
 
 [Türkçe](README.md) | **English**
 
-Don't spend your strongest model on every task. **vites** ("gear" in Turkish) weighs the task you give it, splits it if needed, and hands each part to a suitable model: simple work goes to a cheap model, hard and risky work to a strong one.
+Don't spend your strongest model on every task. You open the session with the mid-strength **gear 2** model ("vites" means gear in Turkish), and it tries the work first, hard work included. **vites** brings in a strong model only when it gets stuck.
 
 It works in Claude Code, Codex and Antigravity, and only runs when you call it.
 
@@ -26,19 +26,31 @@ vites first states its plan in one line, then starts without waiting for approva
 
 ```mermaid
 flowchart TD
-    A["/vites task"] --> B{How hard is it?}
-    B -->|scan, summarize| C[Gear 1]
-    B -->|well specified| D[Gear 2]
-    B -->|hard or risky| E[Gear 3]
-    C --> F{Correct?}
-    D --> F
-    E --> F
-    F -->|yes| G[Done]
-    F -->|wrong| H[Next gear up]
-    H --> F
+    A["/vites task"] --> B[The running model does it]
+    B --> C{Test passes?}
+    C -->|no| D[Fixes it once itself]
+    D --> F{Still failing?}
+    F -->|yes: stuck| E[Gear 3 model]
+    F -->|no| C
+    C -->|yes| G[Done]
+    E -->|it can't either| H[Stops and explains]
 ```
 
-If gear 3 can't solve it either, it stops and explains what it found. It handles short questions itself with the model already running, without opening a subagent (gear 0).
+Stuck means: a test or check still fails after the fix, or the cause can't be found, or no test showing the risk is handled can be written and run. The strong model doesn't start over; it gets what was tried and the failing command, and fixes the work in place.
+
+Gear 3 work (money, security, data-loss risk and the like) needs a test that shows the actual risk, and a cross-check. Work also goes to a subagent when you type `/vites-1`, `-2` or `-3`, when large independent parts can run at once, or when the conversation has grown very long.
+
+## Open the session with the gear 2 model
+
+vites can't change the session's model; you choose it.
+
+| Platform | How |
+|---|---|
+| Claude Code | Type `/model sonnet` (or `claude --model sonnet`) |
+| Codex | Start with `codex -m gpt-6.2-sol` or pick it with `/model` |
+| Antigravity | Pick `Gemini Neon (Medium)` in the model menu |
+
+If you want the strong model from the start, type `/vites-3`.
 
 ## Gears
 
@@ -49,11 +61,20 @@ If gear 3 can't solve it either, it stops and explains what it found. It handles
 | 2 | Well-specified code, tests, docs | Sonnet, medium | gpt-6.2-sol, medium | Gemini Neon (Medium) |
 | 3 | Architecture, bugs with unknown cause, money, security | Opus, high | gpt-6.3-astra, high | Gemini Neon (High) |
 
-These are the starting models; [you can change them](#changing-the-models). When unsure, vites picks the higher gear. If the result is wrong, the work moves up a gear. Gear 3 work that changes code or data is reviewed once more by a new subagent after its test passes.
+These are the starting models; [you can change them](#changing-the-models). The gear 1 and 2 models in the table are used only when a subagent is opened; the gear 3 model is opened only when the running model is stuck, or with `/vites-3`. If unsure about the risk, it counts as gear 3. Gear 3 work that changes code or data is reviewed once more by a new subagent after its test passes.
 
 ## Install
 
-With Git and Python 3:
+In Claude Code, as a plugin, without Git or Python:
+
+```text
+/plugin marketplace add hssurmelihindi0/vites
+/plugin install vites-en@vites
+```
+
+Then open a new session and type `/vites-models`. The long names (`/vites-en:vites`) work too. The Turkish plugin is `vites@vites`; install only one of the two, their command names clash. Don't keep it together with an install made the way below.
+
+For Codex and Antigravity (Claude Code works too), with Git and Python 3:
 
 ```bash
 git clone https://github.com/hssurmelihindi0/vites.git
@@ -94,7 +115,7 @@ The English and Turkish versions replace each other; `--install` (English) and `
 | `/vites-resume` | Continues the work left in `handoff.md` |
 | `/vites-review` | Has another subagent review the latest work |
 | `/vites-models` | Shows and changes the gears' models |
-| `/vites-stats` | Summarizes how well each model has done |
+| `/vites-stats` | Summarizes how well each model has done, names the kind of work it fails at and proposes a model |
 
 In Codex, type `$` instead of `/`: `$vites`, `$vites-plan`.
 
@@ -110,7 +131,7 @@ The gears' models are in `~/.vites/models.md`. All three platforms use the same 
 | `/vites-models 2 codex gpt-6.2-sol high` | Changes the Codex model of gear 2 |
 | `/vites-models refresh` | Looks for new models and asks whether you want to switch |
 
-When a new model appears, vites suggests it in one line at the end of a task. No gear changes until you say "yes"; if you say "no", that model isn't suggested again. The number of gears is fixed at 3.
+When a new model appears, vites suggests it in one line at the end of a task that used a subagent. No gear changes until you say "yes"; if you say "no", that model isn't suggested again. The number of gears is fixed at 3.
 
 For subagents, Claude Code accepts only family names such as `haiku`, `sonnet` and `opus`. Claude Code decides which version of the family opens.
 
@@ -126,13 +147,31 @@ Notes live in the `.vites` folder in the project root and are shared by all thre
 
 `handoff.md` and `scorecard.csv` stay out of git.
 
+Work the running model finishes without trouble is not recorded. So the counts, especially for gear 2, are not a success rate.
+
+The scorecard also spots trouble by itself: if 3 or more of the last 10 (or fewer) records of the same gear and model failed, it proposes another model at the end of the task and asks `yes / no`. Nothing changes without your `yes`; after a `no` it doesn't repeat the proposal.
+
 ## Good to know
 
-- **The savings have not been measured.** Record keeping and cross-checks use tokens too. For very small tasks, vites can cost more.
+- **Errors the tests don't show can slip through.** The strong model steps in only when the mid model is stuck. Only the cross-check on gear 3 work can catch a wrong result that passes its test, and not always.
+- **The mid model alone is cheaper.** The checks vites adds use tokens too; see [the measurement](#measurement) below.
+- **Shifting up when stuck is unproven.** The mid model never got stuck in the tests. A very light model did, and in 8 out of 8 runs it didn't hand the work to the strong model. If you see it stuck, type `/vites-3`.
 - **Long conversations are expensive.** The main session rereads the whole conversation at every step; using vites in a new session costs less.
 - **Gear 3 is slow.** In trials, a single task took about 2 to 10 minutes.
 - **In Antigravity, automatic activation can't be turned off completely.** The skill says not to apply itself unless the message contains `/vites`.
 - **Model names go out of date.** The starting models are from December 2026 and may not be available in your account. If a model won't open, vites doesn't pick another one itself; it asks you.
+
+## Measurement
+
+Six small coding tasks on Codex, 9 runs. The cost is one run of each task added up at list prices.
+
+| Setup | Cost | Passed the hidden test |
+|---|---|---|
+| Mid model alone (gpt-6.2-sol medium) | $0.49 | 7/9 |
+| Mid model + vites | $0.98 | 7/9 |
+| Strong model alone (gpt-6.3-astra high) | $2.24 | 7/9 |
+
+Most of the saving comes from opening the session with the mid model. What vites adds is mostly the cross-check on risky work: it found a few errors the tests missed, but didn't change how many runs passed. The sample is small and the tasks are artificial; this way of working hasn't been measured on Claude Code or Antigravity.
 
 ## Developing the skill
 

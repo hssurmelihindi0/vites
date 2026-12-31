@@ -16,6 +16,6 @@ Kullanıcının ayarı, varsa burada (yoksa dosyayı arama):
  `kontrol` satırındaki model yukarıdakinin yerine geçer.
 
 - Agent aracında `model`i her seferinde yaz, yoksa açık olan model devralınır; bu yüzden `fork` da kullanma. `effort` alanı varsa tablodakini ver.
-- Alt agent çalışırken durum sorma, mesaj atma, komut çalıştırma. Bitince sistem haber verir.
+- Alt agent çalışırken durum sorma, mesaj atma, komut çalıştırma, dökümünü açma. Bitince sistem haber verir.
 
 Kodu düzeltme. Doğrulanan bulguları `devir.md`nin yalnızca `Kalan` bölümüne ekle, `karne.csv`ye satır ekleme. Kısaca yaz: kaç bulgu doğrulandı, dosya:satır, düzeltmek için `/vites-devam`.

@@ -13,6 +13,6 @@ Kullanıcının ayarı varsa `~/.vites/ayar.md`dedir; alt agent açmadan veya pl
 
 - `spawn_agent`te `model` ve `reasoning_effort`u her seferinde ver, yoksa açık olan ayarlar devralınır. Geçmişi aktarma (`fork_turns: "none"`).
 - Ayardaki veya tablodaki adı doğrudan kullan; modelleri önceden listeleme.
-- Alt agent çalışırken durum sorma, mesaj atma, komut çalıştırma. Tek uzun bekleme yap.
+- Alt agent çalışırken durum sorma, mesaj atma, komut çalıştırma, dökümünü açma. Tek bekleme yap: `timeout_ms: 3600000` (bitince hemen döner).
 
 Kodu düzeltme. Doğrulanan bulguları `devir.md`nin yalnızca `Kalan` bölümüne ekle, `karne.csv`ye satır ekleme. Kısaca yaz: kaç bulgu doğrulandı, dosya:satır, düzeltmek için `$vites-devam`.

@@ -1,0 +1,29 @@
+{
+  "name": "vites",
+  "owner": {
+    "name": "hssurmelihindi0"
+  },
+  "description": "vites skill",
+  "plugins": [
+    {
+      "name": "vites",
+      "source": "./",
+      "description": "Görevi zorluğuna uygun modele yaptırır (Türkçe)",
+      "version": "1.4.0",
+      "license": "MIT",
+      "skills": [
+        "./skills/claude"
+      ]
+    },
+    {
+      "name": "vites-en",
+      "source": "./",
+      "description": "Hands each task to a model that fits its difficulty (English)",
+      "version": "1.4.0",
+      "license": "MIT",
+      "skills": [
+        "./skills-en/claude"
+      ]
+    }
+  ]
+}

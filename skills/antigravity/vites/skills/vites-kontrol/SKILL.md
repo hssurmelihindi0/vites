@@ -13,6 +13,6 @@ Kullanıcının ayarı varsa `~/.vites/ayar.md`dedir; alt agent açmadan veya pl
 
 - `invoke_subagent`te `Model`i ayardaki veya tablodaki gibi, parantezdeki seviyeyle ver, yoksa açık olan model devralınır. `TypeName`: yazan veya komut çalıştıran işte `self`, yalnızca okumada `research`.
 - Modelleri önceden listeleme, ayardaki veya tablodaki adı doğrudan kullan.
-- Alt agent çalışırken durum sorma, mesaj atma, komut çalıştırma. Araç çağırmayı bırak; bitince sistem seni uyandırır, kaldığın adımdan sürdür.
+- Alt agent çalışırken durum sorma, mesaj atma, komut çalıştırma. Dökümünü açma, araç çağırmayı bırak; bitince sistem seni uyandırır, kaldığın adımdan sürdür.
 
 Kodu düzeltme. Doğrulanan bulguları `devir.md`nin yalnızca `Kalan` bölümüne ekle, `karne.csv`ye satır ekleme. Kısaca yaz: kaç bulgu doğrulandı, dosya:satır, düzeltmek için `/vites-devam`.

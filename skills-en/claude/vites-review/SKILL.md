@@ -16,6 +16,6 @@ The user's settings, if any, are here (if not, don't look for the file):
  The model in the `review` row replaces the one above.
 
 - Always set `model` in the Agent tool, otherwise the running model is inherited; for the same reason don't use `fork`. If there is an `effort` field, pass the one in the table.
-- While a subagent runs, don't ask for status, send messages or run commands. The system tells you when it finishes.
+- While a subagent runs, don't ask for status, send messages, run commands or open its transcript. The system tells you when it finishes.
 
 Don't fix the code. Add confirmed findings only to the `Remaining` section of `handoff.md`; don't add a line to `scorecard.csv`. Write briefly: how many findings were confirmed, file:line, and `/vites-resume` to fix them.

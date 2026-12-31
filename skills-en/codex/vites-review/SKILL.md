@@ -13,6 +13,6 @@ The user's settings, if any, are in `~/.vites/models.md`; read it before opening
 
 - Always pass `model` and `reasoning_effort` in `spawn_agent`, otherwise the running settings are inherited. Don't pass the history (`fork_turns: "none"`).
 - Use the name in the settings or table directly; don't list models first.
-- While a subagent runs, don't ask for status, send messages or run commands. Do one long wait.
+- While a subagent runs, don't ask for status, send messages, run commands or open its transcript. Do one wait: `timeout_ms: 3600000` (it returns as soon as the agent finishes).
 
 Don't fix the code. Add confirmed findings only to the `Remaining` section of `handoff.md`; don't add a line to `scorecard.csv`. Write briefly: how many findings were confirmed, file:line, and `$vites-resume` to fix them.
