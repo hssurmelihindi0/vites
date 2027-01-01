@@ -8,7 +8,7 @@ import json, re, sys, zipfile
 from pathlib import Path
 import ingilizce
 
-SURUM = "1.4.0"
+SURUM = "1.5.0"
 DIL = dict(kaynak="kaynak", skills="skills", ek="", ayar="~/.vites/ayar.md")
 
 ISLER = [
@@ -17,13 +17,10 @@ ISLER = [
     "Tarifi belli iş, büyük olsa da: kod, test, belge, rapor, nedeni bilinen hata",
     "Mimari karar, nedeni bilinmeyen hata, güvenlik, para, veri kaybı riski, eşzamanlılık, geri alınması zor değişiklik",
 ]
-SABIT = "Vites sabit: {}. Risk yükseğini istiyorsa plandan önce tek satır uyar, yine de bu vitesle yap; büyütmeden önce sor."
 # ad -> (kaynak dosya, menü açıklaması, mod)
 KOMUTLAR = {
-    "vites": ("ana", None, "Vitesi sen seç. Görev yalnızca `devam`, `devir`, `kontrol`, `proje` veya `karne` ise ya da `ayar` ile başlıyorsa {{ALTKOMUT}}. `plan` ile başlıyorsa yalnızca planı yaz. `1`, `2`, `3` ile başlıyorsa vites odur: risk yükseğini istiyorsa uyar ama uy, büyütmeden önce sor (`3 dosyayı özetle` gibi işin parçasıysa vites değildir)."),
-    "vites-1": ("ana", "Görevi vites 1 ile yaptırır: tarama, özet", SABIT.format(1)),
-    "vites-2": ("ana", "Görevi vites 2 ile yaptırır: tarifi belli iş", SABIT.format(2)),
-    "vites-3": ("ana", "Görevi vites 3 ile yaptırır: zor veya riskli iş", SABIT.format(3)),
+    "vites": ("ana", None, "Vitesi sen seç. Görev yalnızca `devam`, `devir`, `kontrol`, `proje` veya `karne` ise ya da `ayar` ile başlıyorsa {{ALTKOMUT}}. `plan` ile başlıyorsa yalnızca planı yaz. `3` ile başlıyorsa vites 3 istenmiştir (`3 dosyayı özetle` gibi işin parçasıysa değildir)."),
+    "vites-3": ("ana", "Görevi vites 3 ile yaptırır: zor veya riskli iş", "Vites 3 istendi."),
     "vites-plan": ("ana", "Yalnızca planı ve vitesleri gösterir", "Yalnızca planı yaz. Hiçbir şeyi değiştirme, alt agent açma. Sonunda başlatmak için `{{CAGRI}} <görev>` yazılacağını söyle."),
     "vites-devam": ("ana", "devir.md'de kalan işi sürdürür", "Görev, `.vites/devir.md`deki `Kalan` bölümüdür; kullanıcı ek bir şey yazdıysa ona göre daralt. Not eskimiş olabilir: önce nottaki dosya, yapılan ve kalanları tek komutla bugünkü kodla karşılaştır, uyuşmayanı söyle, kodu esas al. Yapılmış maddeyi yeniden yapma. Biten maddeyi, işi kendin yapsan da, tek düzenlemeyle `Kalan`dan `Yapılanlar`a taşı. Dosya veya kalan yoksa söyle ve dur. Vitesi sen seç."),
     "vites-devir": ("devir", "Bu konuşmadaki işi devir.md'ye yazar", ""),
@@ -32,8 +29,25 @@ KOMUTLAR = {
     "vites-ayar": ("ayar", "Viteslerdeki modelleri gösterir, değiştirir", ""),
     "vites-karne": ("karne", "Modellerin başarı kaydını özetler", ""),
 }
-CAPRAZ = "Yeni bir alt agent'a ({}) görevi, değişen dosyaları, test komutunu ver; yapanın gerekçesini verme. İste: kodu değiştirmeden yalnızca gerçek hatalar (asıl hatayı yakalamayan test dahil, üslup hariç), her biri için dosya:satır, hatayı gösteren girdi veya sıra, beklenen ve olan. Bulguları testle veya koddan doğrula."
+CAPRAZ = "Yeni bir alt agent'a ({}) görevi, asıl riski, diff komutunu (git yoksa değişen dosyaları ve satır aralıklarını) ve test komutunu ver; yapanın gerekçesini verme. İste: kodu değiştirme; diff'ten ve o riskten başla, başka kodu yalnızca bir şüpheyi doğrulamak için oku, projeyi gezme; test komutunu en fazla bir kez, ayrıca yalnızca küçük, hedefli denemeler çalıştır. Aranan: yarım düzeltme, kaçırılan girdi türü veya sınır, veri kaybı, düzeltmesiz kodda da geçecek test. Üslup değil, yalnızca gerçek hata; en fazla 5 bulgu, her biri tek satır: `dosya:satır · girdi veya sıra · beklenen · olan`; yoksa `bulgu yok`. Bulguları testle veya koddan doğrula."
 GOREV = "Görev, kullanıcının mesajında `{}` dışında kalan metindir; komut mesajın başında, ortasında veya sonunda olabilir."
+
+# Claude Code Stop kancası (kaynak/dur.sh). Yol sırası: skill klasörü, eklenti kökü, yandaki vites skill'i, kişisel kurulum.
+KANCA = """hooks:
+  Stop:
+    - hooks:
+        - type: command
+          shell: bash
+          command: 'for f in "${CLAUDE_PLUGIN_ROOT}/dur.sh" "${CLAUDE_PLUGIN_ROOT}/SKILLS/claude/vites/dur.sh" "${CLAUDE_PLUGIN_ROOT}/../vites/dur.sh" "$HOME/.claude/skills/vites/dur.sh"; do [ -f "$f" ] && exec sh "$f"; done; exit 0'
+          timeout: 30
+"""
+
+def dur():
+    """Kancanın seçili dildeki kopyası: yalnızca ayar dosyası ve skill adı değişir."""
+    s = (Path(__file__).parent / "kaynak" / "dur.sh").read_text(encoding="utf-8")
+    satir = 'AYAR = "ayar.md"; ALT = "vites-altagent"'
+    assert s.count(satir) == 1
+    return s.replace(satir, f'AYAR = "{Path(DIL["ayar"]).name}"; ALT = "{METIN["altagent"]}"')
 
 PLATFORMLAR = {
     "claude": dict(
@@ -125,7 +139,7 @@ ANTIGRAVITY_EKLENTI = {
     "logo": "assets/logo.svg",
 }
 
-TURKCE = {k: globals()[k] for k in ("DIL", "ISLER", "SABIT", "KOMUTLAR", "CAPRAZ", "GOREV", "METIN", "PLATFORMLAR")}
+TURKCE = {k: globals()[k] for k in ("DIL", "ISLER", "KOMUTLAR", "CAPRAZ", "GOREV", "METIN", "PLATFORMLAR")}
 
 def dil_sec(kod):
     """Sonraki üretimin dilini seçer; İngilizcede yalnızca çevrilen alanlar değişir."""
@@ -186,6 +200,8 @@ def skill(ad, komut):
     on = f"name: {komut}\ndescription: {json.dumps(aciklama, ensure_ascii=False)}\n"
     if ad == "claude" and kaynak in ("ayar", "karne"):
         on += "allowed-tools: Read(~/.vites/**), Edit(~/.vites/**)\n"
+    if ad == "claude" and kaynak == "ana" and komut != "vites-plan":  # plan hiçbir şeyi değiştirmez
+        on += KANCA.replace("SKILLS", DIL["skills"])
     return f"---\n{on}---\n\n# {komut}\n\n{govde}"
 
 def uret(ad):
@@ -200,6 +216,8 @@ def uret(ad):
             dosyalar[f"{METIN[n]}/SKILL.md"] = f'---\nname: {METIN[n]}\ndescription: "{METIN[n + "_aciklama"]}"\nuser-invocable: false\n---\n\n{metin}'
         else:
             dosyalar[f"vites/{n}.md"] = metin
+    if ad == "claude":
+        dosyalar["vites/dur.sh"] = dur()
     if ad == "codex":
         for k, (_, menu, _) in KOMUTLAR.items():
             dosyalar[f"{k}/agents/openai.yaml"] = OPENAI_YAML.format(k, menu or METIN["kisa"])
@@ -225,6 +243,14 @@ def pazar():
                            "license": "MIT", "skills": [f"./{DIL['skills']}/claude"]})
     liste = {"name": "vites", "owner": {"name": "hssurmelihindi0"}, "description": "vites skill", "plugins": eklentiler}
     return json.dumps(liste, ensure_ascii=False, indent=2) + "\n"
+
+# Artık üretilmeyen komutlar; kurulum eski klasörlerini siler.
+KALKAN = ("vites-1", "vites-2")
+
+def kalkan_dosyalar(ad):
+    on = "vites/skills/" if ad == "antigravity" else ""
+    ekler = ["SKILL.md"] + (["agents/openai.yaml", "assets/logo.svg"] if ad == "codex" else [])
+    return [f"{on}{k}/{e}" for k in KALKAN for e in ekler]
 
 def sil(kok, yollar):
     """Yalnızca verilen dosyaları ve boş kalan klasörlerini siler."""
@@ -266,11 +292,12 @@ def main():
         dosyalar, oteki = hepsi[kurulan_dil, ad], hepsi["tr" if kurulan_dil == "en" else "en", ad]
         hedef = Path(PLATFORMLAR[ad]["kur"].removesuffix("/vites/skills")).expanduser()
         yaz(hedef, dosyalar)
-        sil(hedef, set(oteki) - set(dosyalar))  # iki dil birlikte kurulursa komutlar iki kez görünür
+        kalkan = kalkan_dosyalar(ad)
+        sil(hedef, [*(set(oteki) - set(dosyalar)), *kalkan])  # iki dil birlikte kurulursa komutlar iki kez görünür
         # Eski kurulum yerleri kalırsa skill iki kez görünür; Antigravity ~/.agents/skills klasörünü de okur.
         if ad != "claude":
             eski = Path({"codex": "~/.agents/skills", "antigravity": "~/.gemini/config/skills"}[ad]).expanduser()
-            sil(eski, [y.removeprefix("vites/skills/") for y in {**dosyalar, **oteki}])
+            sil(eski, [y.removeprefix("vites/skills/") for y in [*dosyalar, *oteki, *kalkan]])
         print(kurulan_dil, ad, "->", hedef)
 
 if __name__ == "__main__":

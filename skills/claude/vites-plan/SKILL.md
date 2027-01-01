@@ -15,7 +15,7 @@ Yalnızca planı yaz. Hiçbir şeyi değiştirme, alt agent açma. Sonunda başl
 
 **Her vitesi, 3 dahil, önce kendin yap.** Vites 3 model değil, risk demektir. Alt agent yalnızca:
 - **Takılınca**, vites 3 modeline, bir kez: düzeltmenden sonra test veya kontrol hâlâ kalıyorsa, ya da nedeni bulamıyor veya riskin giderildiğini gösteren testi yazıp çalıştıramıyorsan takıldın; test etmeden "bitti" deme. Açık model oysa veya o da çözemezse dur, anlat.
-- Vites sabitse (`/vites-1`, `-2`, `-3`, `/vites 2 …`): o vitesin modeline; o model açıksa kendin yap.
+- `/vites-3` veya `/vites 3 …` yazıldıysa vites 3 modeline; o model açıksa kendin yap.
 - Büyük bağımsız parçalar paralel yürüyecekse veya konuşma uzunsa vites 1-2: kendi vitesinin modeline.
 
 Açık modelin adı sistem istemindedir. Bilmiyorsan devret. Komutsuz biliyorsan ve vites 3 modeliyse bir kez yaz: `Oturumu vites 2 modeliyle (sonnet) açmak daha ucuz.` Oturumun modelini değiştirme.
@@ -33,6 +33,6 @@ Kullanıcının ayarı, varsa burada (yoksa dosyayı arama):
 
  Bu platformun sütunu `claude`; oradaki model, effort ve yasak aşağıdakilerin ve tablonun yerine geçer. Ayarı kullanıcı istemeden veya onaylamadan değiştirme.
 
-Vitesi uzunluk değil risk belirler: **büyük ama tarifi belli iş vites 2'dir, 3 değil.** Güvenlik, para, veri kaybı riski küçük işte de vites 3'tür (vites sabit değilse); riskte kararsızsan 3. Varsa `.vites/proje.md`yi oku; riski düşüremez. `fable`, `xhigh`, `max` kullanma. Kullanıcı açıkça isterse olur.
+Vitesi uzunluk değil risk belirler: **büyük ama tarifi belli iş vites 2'dir, 3 değil.** Güvenlik, para, veri kaybı riski küçük işte de vites 3'tür; riskte kararsızsan 3. Varsa `.vites/proje.md`yi oku; riski düşüremez. `fable`, `xhigh`, `max` kullanma. Kullanıcı açıkça isterse olur.
 
 **Plan:** Parça başına tek satır, onay beklemeden başla: `🕹️ Vites 3 · opus · <parça> · <gerekçe>`. Kendin yapıyorsan model yerine `kendim yapıyorum`. Oturum effort'u `xhigh` veya üstüyse `medium` öner.

@@ -38,7 +38,7 @@ flowchart TD
 
 Stuck means: a test or check still fails after the fix, or the cause can't be found, or no test showing the risk is handled can be written and run. The strong model doesn't start over; it gets what was tried and the failing command, and fixes the work in place.
 
-Gear 3 work (money, security, data-loss risk and the like) needs a test that shows the actual risk, and a cross-check. Work also goes to a subagent when you type `/vites-1`, `-2` or `-3`, when large independent parts can run at once, or when the conversation has grown very long.
+Gear 3 work (money, security, data-loss risk and the like) needs a test that shows the actual risk; when the work is done you are asked whether you want a cross-check. Work also goes to a subagent when you type `/vites-3`, when large independent parts can run at once, or when the conversation has grown very long.
 
 ## Open the session with the gear 2 model
 
@@ -61,7 +61,7 @@ If you want the strong model from the start, type `/vites-3`.
 | 2 | Well-specified code, tests, docs | Sonnet, medium | gpt-6.2-sol, medium | Gemini Neon (Medium) |
 | 3 | Architecture, bugs with unknown cause, money, security | Opus, high | gpt-6.3-astra, high | Gemini Neon (High) |
 
-These are the starting models; [you can change them](#changing-the-models). The gear 1 and 2 models in the table are used only when a subagent is opened; the gear 3 model is opened only when the running model is stuck, or with `/vites-3`. If unsure about the risk, it counts as gear 3. Gear 3 work that changes code or data is reviewed once more by a new subagent after its test passes.
+These are the starting models; [you can change them](#changing-the-models). The gear 1 and 2 models in the table are used only when a subagent is opened; the gear 3 model is opened only when the running model is stuck, or with `/vites-3`. If unsure about the risk, it counts as gear 3. When gear 3 work that changes code or data passes its test, vites offers to have a new subagent review it; since that uses extra quota, it does so only if you say `yes`. The reviewer looks only at the change and the main risk.
 
 ## Install
 
@@ -108,7 +108,7 @@ The English and Turkish versions replace each other; `--install` (English) and `
 | Type | What it does |
 |---|---|
 | `/vites <task>` | Picks the gear itself |
-| `/vites-1`, `/vites-2`, `/vites-3 <task>` | You pick the gear |
+| `/vites-3 <task>` | Gives the task straight to the strong model |
 | `/vites-plan <task>` | Shows only the plan |
 | `/vites-project` | Writes a project note: test commands, risky paths |
 | `/vites-handoff` | Writes the work in the conversation to `handoff.md` |
@@ -153,9 +153,10 @@ The scorecard also spots trouble by itself: if 3 or more of the last 10 (or fewe
 
 ## Good to know
 
-- **Errors the tests don't show can slip through.** The strong model steps in only when the mid model is stuck. Only the cross-check on gear 3 work can catch a wrong result that passes its test, and not always.
+- **Errors the tests don't show can slip through.** The strong model steps in only when the mid model is stuck. Only the cross-check can catch a wrong result that passes its test, and not always. That is why `yes` makes sense when money, security or data loss is at stake.
 - **The mid model alone is cheaper.** The checks vites adds use tokens too; see [the measurement](#measurement) below.
-- **Shifting up when stuck is unproven.** The mid model never got stuck in the tests. A very light model did, and in 8 out of 8 runs it didn't hand the work to the strong model. If you see it stuck, type `/vites-3`.
+- **Shifting up when stuck isn't guaranteed.** On Claude Code a small hook stops the session once if it is about to finish stuck. In one live test a light model then handed the work to the strong one; in another it declined with a reason. Codex and Antigravity have no hook, and the earlier result stands there (0 of 8 with a very light model), so if you see it stuck, type `$vites-3` / `/vites-3`.
+- **The hook is a local script** (`dur.sh`). It reads the session's own transcript and your vites settings, sends nothing and writes no files. It also stops once if files were changed and it says "Done" without having run any command. On Windows it needs Git Bash.
 - **Long conversations are expensive.** The main session rereads the whole conversation at every step; using vites in a new session costs less.
 - **Gear 3 is slow.** In trials, a single task took about 2 to 10 minutes.
 - **In Antigravity, automatic activation can't be turned off completely.** The skill says not to apply itself unless the message contains `/vites`.
@@ -171,7 +172,24 @@ Six small coding tasks on Codex, 9 runs. The cost is one run of each task added 
 | Mid model + vites | $0.98 | 7/9 |
 | Strong model alone (gpt-6.3-astra high) | $2.24 | 7/9 |
 
-Most of the saving comes from opening the session with the mid model. What vites adds is mostly the cross-check on risky work: it found a few errors the tests missed, but didn't change how many runs passed. The sample is small and the tasks are artificial; this way of working hasn't been measured on Claude Code or Antigravity.
+Most of the saving comes from opening the session with the mid model. The vites rows in these tables belong to the earlier rule, where risky work was cross-checked automatically. Most of the extra cost came from that: it found a few errors the tests missed, but didn't change how many runs passed. The sample is small and the tasks are artificial; this way of working hasn't been measured on Antigravity.
+
+Four of the same small tasks on Claude Code, one run each.
+
+| Setup | Cost | Passed the hidden test |
+|---|---|---|
+| Sonnet (medium) alone | $0.68 | 3/4 |
+| Sonnet (medium) + vites | $1.15 | 3/4 |
+| Opus (high) alone | $2.43 | 3/4 |
+
+All three failed the same data migration task and reported it as done. The session with vites didn't count that task as risky, so it had no cross-check done; in the same situation it wouldn't ask now either.
+
+Now vites asks before a cross-check. Cost of the same money task without a `yes` (last column two runs each; the other Claude Code columns one run; all passed):
+
+| Platform | Mid model alone | vites, automatic check | vites, asks first |
+|---|---|---|---|
+| Claude Code | $0.12 | $0.49 | $0.18 |
+| Codex | $0.08 | $0.18 | $0.08 |
 
 ## Developing the skill
 
@@ -181,7 +199,7 @@ Don't edit the files under `skills/` and `skills-en/`; they are generated. The c
 - English commands and platform texts: [ingilizce.py](ingilizce.py)
 - Starting models: `PLATFORMLAR` in [uret.py](uret.py)
 
-Then run `python uret.py`.
+Then run `python uret.py`. If you changed the hook (`kaynak/dur.sh`), also run `python test_dur.py`.
 
 ## License
 

@@ -21,12 +21,12 @@ user-invocable: false
 
 ## The subagent's work
 
-- If it is correct but **incomplete**, message it once to complete it. If **wrong**, or still incomplete, do it yourself (ask first if the gear is fixed); if it was a gear 3 subagent, stop and explain.
+- If it is correct but **incomplete**, message it once to complete it. If **wrong**, or still incomplete, do it yourself; if it was a gear 3 subagent, stop and explain.
 - Don't reopen the record it wrote, but say so if it wasn't written.
 
 ## Cross-check
 
-Give a new subagent (`sonnet`, effort `high`) the task, the changed files and the test command; leave out the author's reasoning. Ask for: only real bugs, without changing the code (including a test that misses the actual bug, excluding style), and for each one file:line, the input or sequence that shows it, expected and actual. Confirm the findings with a test or from the code. An interim message is not the report: don't finish before the final one arrives. Do the fixing yourself and update the record if there is one; no second cross-check. Don't fix what you couldn't confirm; mention it.
+Give a new subagent (`sonnet`, effort `high`) the task, the main risk, the diff command (without git, the changed files and line ranges) and the test command; leave out the author's reasoning. Ask it: don't change the code; start from the diff and that risk, read other code only to confirm a suspicion, don't explore the project; run the test command at most once, plus only small targeted reproductions. Look for: an incomplete fix, a missed input type or boundary, lost data, a test that would also pass on the unfixed code. Real bugs only, not style; at most 5 findings, one line each: `file:line · input or sequence · expected · actual`; if none, `no finding`. Confirm the findings with a test or from the code. Don't give the reviewer the additions above (record, risk test). An interim message is not the report: don't finish before the final one arrives. Do the fixing yourself and update the record if there is one; no second cross-check. Don't fix what you couldn't confirm; mention it.
 
 ## When finishing
 

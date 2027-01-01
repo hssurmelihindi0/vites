@@ -40,7 +40,7 @@ flowchart TD
 
 Takılmak şudur: düzeltmeden sonra test veya kontrol hâlâ kalıyor, ya da nedeni bulunamıyor veya riskin giderildiğini gösteren bir test yazılıp çalıştırılamıyor. Güçlü model sıfırdan başlamaz; ne denendiğini ve kalan komutu alır, işi yerinde düzeltir.
 
-Vites 3 işlerinde (para, güvenlik, veri kaybı riski gibi) asıl riski gören bir test ve bir çapraz kontrol istenir. Alt agent'a iş şu durumlarda da gider: `/vites-1`, `-2`, `-3` yazarsan, büyük bağımsız parçalar aynı anda yürüyecekse veya konuşma çok uzadıysa.
+Vites 3 işlerinde (para, güvenlik, veri kaybı riski gibi) asıl riski gören bir test istenir; iş bitince de çapraz kontrol isteyip istemediğin sorulur. Alt agent'a iş şu durumlarda da gider: `/vites-3` yazarsan, büyük bağımsız parçalar aynı anda yürüyecekse veya konuşma çok uzadıysa.
 
 ## Oturumu vites 2 modeliyle aç
 
@@ -63,7 +63,7 @@ Güçlü modeli baştan istiyorsan `/vites-3` yaz.
 | 2 | Tarifi belli kod, test, belge | Sonnet, medium | gpt-6.2-sol, medium | Gemini Neon (Medium) |
 | 3 | Mimari, nedeni bilinmeyen hata, para, güvenlik | Opus, high | gpt-6.3-astra, high | Gemini Neon (High) |
 
-Bunlar başlangıç modelleridir; [değiştirebilirsin](#modelleri-değiştirmek). Tablodaki vites 1 ve 2 modelleri yalnızca alt agent açılırken kullanılır; vites 3 modeli de yalnızca takılınca veya `/vites-3` ile açılır. Riskte kararsız kalırsa işi vites 3 sayar. Kod veya veri değiştiren vites 3 işleri, testi geçtikten sonra yeni bir alt agent'a bir kez daha kontrol ettirir.
+Bunlar başlangıç modelleridir; [değiştirebilirsin](#modelleri-değiştirmek). Tablodaki vites 1 ve 2 modelleri yalnızca alt agent açılırken kullanılır; vites 3 modeli de yalnızca takılınca veya `/vites-3` ile açılır. Riskte kararsız kalırsa işi vites 3 sayar. Kod veya veri değiştiren vites 3 işinin testi geçince vites, yeni bir alt agent'a kontrol ettirmeyi önerir; ek kullanım harcadığı için yalnızca `evet` dersen yapar. Kontrolcü yalnızca değişikliğe ve asıl riske bakar.
 
 ## Kurulum
 
@@ -110,7 +110,7 @@ Eski sürümü elle kurduysan önce `~/.agents/skills/vites` ve `~/.gemini/confi
 | Yazım | Ne yapar |
 |---|---|
 | `/vites <görev>` | Vitesi kendisi seçer |
-| `/vites-1`, `/vites-2`, `/vites-3 <görev>` | Vitesi sen seçersin |
+| `/vites-3 <görev>` | İşi doğrudan güçlü modele yaptırır |
 | `/vites-plan <görev>` | Yalnızca planı gösterir |
 | `/vites-proje` | Proje notu çıkarır: test komutları, riskli yollar |
 | `/vites-devir` | Konuşmadaki işi `devir.md`ye yazar |
@@ -155,9 +155,10 @@ Karne sorunları kendisi de fark eder: aynı vites ve modelin son 10 (veya daha 
 
 ## Bilmen gerekenler
 
-- **Testin göstermediği hata kaçabilir.** Orta model takılmadıkça güçlü model devreye girmez. Yanlış ama testi geçen bir sonucu yalnızca vites 3 işlerindeki çapraz kontrol yakalayabilir, o da her zaman değil.
+- **Testin göstermediği hata kaçabilir.** Orta model takılmadıkça güçlü model devreye girmez. Yanlış ama testi geçen bir sonucu yalnızca çapraz kontrol yakalayabilir, o da her zaman değil. Para, güvenlik veya veri kaybı riski olan işte sorulunca `evet` demek bu yüzden mantıklı.
 - **Tek başına orta model daha ucuzdur.** vites'in kontrolleri de token harcar; [ölçüm](#ölçüm) aşağıda.
-- **Takılınca güçlü modele geçiş kanıtlanmadı.** Orta model denemelerde hiç takılmadı. Çok hafif bir modelle yapılan 8 denemenin hiçbirinde işi güçlü modele vermedi. Takıldığını görürsen `/vites-3` yaz.
+- **Takılınca güçlü modele geçiş garanti değil.** Claude Code'da küçük bir kanca (hook), iş takılmış halde bitmek üzereyken oturumu bir kez durdurur. Canlı bir denemede hafif bir model bunun üzerine işi güçlü modele verdi, başka bir denemede gerekçe söyleyip vermedi. Codex ve Antigravity'de kanca yok; orada eski sonuç geçerli (çok hafif bir modelle 8 denemede 0), takıldığını görürsen `$vites-3` / `/vites-3` yaz.
+- **Kanca, bilgisayarında çalışan yerel bir betiktir** (`dur.sh`). O oturumun kendi dökümünü ve vites ayarını okur, hiçbir yere bir şey göndermez, dosya yazmaz. Dosya değiştirip hiç komut çalıştırmadan "Bitti" denirse de bir kez durdurur. Windows'ta Git Bash gerekir.
 - **Uzun konuşma pahalıdır.** Ana oturum her adımda bütün konuşmayı yeniden okur; vites'i yeni oturumda kullanmak daha az harcar.
 - **Vites 3 yavaştır.** Denemelerde tek bir iş yaklaşık 2 ile 10 dakika arasında sürdü.
 - **Antigravity'de otomatik çağrılma tamamen kapatılamıyor.** Skill, mesajda `/vites` yoksa kendini uygulamamasını söyler.
@@ -173,7 +174,24 @@ Codex'te 6 küçük kodlama görevi, 9 deneme. Maliyet, her görevden bir deneme
 | Orta model + vites | 0,98 $ | 7/9 |
 | Yalnız güçlü model (gpt-6.3-astra high) | 2,24 $ | 7/9 |
 
-En büyük tasarruf oturumu orta modelle açmaktan geliyor. vites'in ek maliyeti çoğunlukla riskli işlerdeki çapraz kontrolden: testlerin görmediği birkaç hata buldu, ama geçen deneme sayısını değiştirmedi. Örnek küçük, görevler yapay; Claude Code ve Antigravity'de bu çalışma biçimi ölçülmedi.
+En büyük tasarruf oturumu orta modelle açmaktan geliyor. Tablolardaki vites satırları, çapraz kontrolün riskli işte kendiliğinden yapıldığı önceki kurala ait. Ek maliyet çoğunlukla ondandı: testlerin görmediği birkaç hata buldu, ama geçen deneme sayısını değiştirmedi. Örnek küçük, görevler yapay; Antigravity'de bu çalışma biçimi ölçülmedi.
+
+Claude Code'da aynı küçük görevlerden 4'ü, birer deneme.
+
+| Yol | Maliyet | Gizli testi geçen |
+|---|---|---|
+| Yalnız Sonnet (medium) | 0,68 $ | 3/4 |
+| Sonnet (medium) + vites | 1,15 $ | 3/4 |
+| Yalnız Opus (high) | 2,43 $ | 3/4 |
+
+Üçü de aynı veri taşıma görevinde kaldı ve işi tamam bildirdi. vites'li oturum o işi riskli saymadığı için çapraz kontrol yaptırmadı; aynı durumda şimdi de sormaz.
+
+Artık çapraz kontrol önce soruluyor. Aynı para görevinde `evet` denmeden maliyet (son sütun ikişer deneme; Claude Code'un öbür sütunları birer deneme; hepsi geçti):
+
+| Platform | Yalnız orta model | vites, kendiliğinden kontrol | vites, önce sorar |
+|---|---|---|---|
+| Claude Code | 0,12 $ | 0,49 $ | 0,18 $ |
+| Codex | 0,08 $ | 0,18 $ | 0,08 $ |
 
 ## Skill'i geliştirmek
 
@@ -184,7 +202,7 @@ En büyük tasarruf oturumu orta modelle açmaktan geliyor. vites'in ek maliyeti
 - Komutlar: aynı dosyadaki `KOMUTLAR`
 - İngilizce sürüm: [kaynak/en/](kaynak/en/) ve [ingilizce.py](ingilizce.py); bir kuralı değiştirince ikisini de güncelle
 
-Sonra `python uret.py` çalıştır. İkisi de yenilenir, paylaşım zip'leri `dist/` altına yazılır.
+Sonra `python uret.py` çalıştır. İkisi de yenilenir, paylaşım zip'leri `dist/` altına yazılır. Kancayı (`kaynak/dur.sh`) değiştirdiysen `python test_dur.py` de çalıştır.
 
 ## Simge
 

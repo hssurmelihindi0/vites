@@ -7,12 +7,9 @@ ISLER = [
     "Well-specified work, even if big: code, tests, docs, report, bug with a known cause",
     "Architecture decision, bug with unknown cause, security, money, data-loss risk, concurrency, change that is hard to undo",
 ]
-SABIT = "Gear is fixed: {}. If the risk calls for a higher one, warn in one line before the plan but still use this gear; ask before shifting up."
 KOMUTLAR = {
-    "vites": ("ana", None, "Pick the gear yourself. If the task is only `resume`, `handoff`, `review`, `project` or `stats`, or starts with `models`, {{ALTKOMUT}}. If it starts with `plan`, write only the plan. If it starts with `1`, `2` or `3`, that is the gear: warn if the risk calls for a higher one but comply, and ask before shifting up (if the number is part of the task, as in `3 files to summarize`, it is not a gear)."),
-    "vites-1": ("ana", "Runs the task in gear 1: scanning, summaries", SABIT.format(1)),
-    "vites-2": ("ana", "Runs the task in gear 2: well-specified work", SABIT.format(2)),
-    "vites-3": ("ana", "Runs the task in gear 3: hard or risky work", SABIT.format(3)),
+    "vites": ("ana", None, "Pick the gear yourself. If the task is only `resume`, `handoff`, `review`, `project` or `stats`, or starts with `models`, {{ALTKOMUT}}. If it starts with `plan`, write only the plan. If it starts with `3`, gear 3 is requested (not when the number is part of the task, as in `3 files to summarize`)."),
+    "vites-3": ("ana", "Runs the task in gear 3: hard or risky work", "Gear 3 is requested."),
     "vites-plan": ("ana", "Shows only the plan and the gears", "Write only the plan. Change nothing, open no subagent. End by saying that `{{CAGRI}} <task>` starts it."),
     "vites-resume": ("ana", "Continues the work left in handoff.md", "The task is the `Remaining` section of `.vites/handoff.md`; if the user wrote something more, narrow it accordingly. The note may be stale: first compare its files, done and remaining items with today's code in one command, point out mismatches and trust the code. Don't redo finished items. Move each finished item from `Remaining` to `Done` with a single edit, even if you did the work yourself. If there is no file or nothing remains, say so and stop. Pick the gear yourself."),
     "vites-handoff": ("devir", "Writes the work in this conversation to handoff.md", ""),
@@ -21,7 +18,7 @@ KOMUTLAR = {
     "vites-models": ("ayar", "Shows and changes the gears' models", ""),
     "vites-stats": ("karne", "Summarizes how well each model has done", ""),
 }
-CAPRAZ = "Give a new subagent ({}) the task, the changed files and the test command; leave out the author's reasoning. Ask for: only real bugs, without changing the code (including a test that misses the actual bug, excluding style), and for each one file:line, the input or sequence that shows it, expected and actual. Confirm the findings with a test or from the code."
+CAPRAZ = "Give a new subagent ({}) the task, the main risk, the diff command (without git, the changed files and line ranges) and the test command; leave out the author's reasoning. Ask it: don't change the code; start from the diff and that risk, read other code only to confirm a suspicion, don't explore the project; run the test command at most once, plus only small targeted reproductions. Look for: an incomplete fix, a missed input type or boundary, lost data, a test that would also pass on the unfixed code. Real bugs only, not style; at most 5 findings, one line each: `file:line · input or sequence · expected · actual`; if none, `no finding`. Confirm the findings with a test or from the code."
 GOREV = "The task is the user's message without `{}`; the command can be at the start, middle or end of the message."
 METIN = dict(
     vites="Gear", ne_zaman="When", verme="omit", kontrol="review", yasak="banned", bilinen="Known",

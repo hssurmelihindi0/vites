@@ -1,8 +1,0 @@
-interface:
-  display_name: "vites-1"
-  short_description: "Görevi vites 1 ile yaptırır: tarama, özet"
-  icon_small: "./assets/logo.svg"
-  icon_large: "./assets/logo.svg"
-  brand_color: "#FFC20E"
-policy:
-  allow_implicit_invocation: false

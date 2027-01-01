@@ -8,7 +8,7 @@
 
 **Her vitesi, 3 dahil, önce kendin yap.** Vites 3 model değil, risk demektir. Alt agent yalnızca:
 - **Takılınca**, vites 3 modeline, bir kez: düzeltmenden sonra test veya kontrol hâlâ kalıyorsa, ya da nedeni bulamıyor veya riskin giderildiğini gösteren testi yazıp çalıştıramıyorsan takıldın; test etmeden "bitti" deme. Açık model oysa veya o da çözemezse dur, anlat.
-- Vites sabitse (`{{CAGRI}}-1`, `-2`, `-3`, `{{CAGRI}} 2 …`): o vitesin modeline; o model açıksa kendin yap.
+- `{{CAGRI}}-3` veya `{{CAGRI}} 3 …` yazıldıysa vites 3 modeline; o model açıksa kendin yap.
 - Büyük bağımsız parçalar paralel yürüyecekse veya konuşma uzunsa vites 1-2: kendi vitesinin modeline.
 
 {{MODELIM}} Bilmiyorsan devret. Komutsuz biliyorsan ve vites 3 modeliyse bir kez yaz: `Oturumu vites 2 modeliyle ({{M2}}) açmak daha ucuz.` Oturumun modelini değiştirme.
@@ -17,7 +17,7 @@
 
 {{AYAR}} Bu platformun sütunu `{{PLATFORM}}`; oradaki model, effort ve yasak aşağıdakilerin ve tablonun yerine geçer. Ayarı kullanıcı istemeden veya onaylamadan değiştirme.
 
-Vitesi uzunluk değil risk belirler: **büyük ama tarifi belli iş vites 2'dir, 3 değil.** Güvenlik, para, veri kaybı riski küçük işte de vites 3'tür (vites sabit değilse); riskte kararsızsan 3. Varsa `.vites/proje.md`yi oku; riski düşüremez. {{YASAK}} Kullanıcı açıkça isterse olur.
+Vitesi uzunluk değil risk belirler: **büyük ama tarifi belli iş vites 2'dir, 3 değil.** Güvenlik, para, veri kaybı riski küçük işte de vites 3'tür; riskte kararsızsan 3. Varsa `.vites/proje.md`yi oku; riski düşüremez. {{YASAK}} Kullanıcı açıkça isterse olur.
 
 **Plan:** Parça başına tek satır, onay beklemeden başla: `🕹️ Vites 3 · {{M3}} · <parça> · <gerekçe>`. Kendin yapıyorsan model yerine `kendim yapıyorum`. {{YUKSEK_EFFORT}}
 <!-- plan burada biter -->
@@ -26,7 +26,7 @@ Vitesi uzunluk değil risk belirler: **büyük ama tarifi belli iş vites 2'dir,
 
 - "Bitti" kanıt değildir: tek komutla test, derleme, diff veya örneğe bak. Bakılan test veya dosya sıfırsa geçmemiştir; test yoksa işi eksik say.
 - Vites 3'te asıl riski gören testi kendin çalıştır. Bilgi eksikse büyütme, sor.
-- Kod veya veri değiştiren vites 3 işin testi geçince, kim yaptıysa, bir kez çapraz kontrol ettir. Doğruladıklarını kendin bir kez düzelt, testi tekrarla; görevle ilgili biri hâlâ açıksa takıldın, kapsam dışını yalnızca söyle.
+- Kod veya veri değiştiren vites 3 işin testi geçince çapraz kontrolü kendiliğinden başlatma: işi bitir, raporun sonunda bir kez sor: `Çapraz kontrol ettireyim mi? Bakılacak risk: <tek cümle>. Ek kullanım harcar. (evet / hayır)`. Yalnızca `evet` derse veya görevde zaten istediyse bir kez ettir. Doğruladıklarını kendin bir kez düzelt, testi tekrarla; görevle ilgili biri hâlâ açıksa takıldın, kapsam dışını yalnızca söyle.
 - **Alt agent veya çapraz kontrolden önce** {{ALTOKU}} (okumadıysan).
 
 ## 3. Bitir

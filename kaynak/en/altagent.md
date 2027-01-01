@@ -15,12 +15,12 @@
 
 ## The subagent's work
 
-- If it is correct but **incomplete**, message it once to complete it. If **wrong**, or still incomplete, do it yourself (ask first if the gear is fixed); if it was a gear 3 subagent, stop and explain.
+- If it is correct but **incomplete**, message it once to complete it. If **wrong**, or still incomplete, do it yourself; if it was a gear 3 subagent, stop and explain.
 - Don't reopen the record it wrote, but say so if it wasn't written.
 
 ## Cross-check
 
-{{CAPRAZ}} An interim message is not the report: don't finish before the final one arrives. Do the fixing yourself and update the record if there is one; no second cross-check. Don't fix what you couldn't confirm; mention it.
+{{CAPRAZ}} Don't give the reviewer the additions above (record, risk test). An interim message is not the report: don't finish before the final one arrives. Do the fixing yourself and update the record if there is one; no second cross-check. Don't fix what you couldn't confirm; mention it.
 
 ## When finishing
 

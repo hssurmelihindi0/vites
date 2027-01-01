@@ -15,12 +15,12 @@
 
 ## Alt agent'ın işi
 
-- Doğru ama **eksikse** ona mesajla bir kez tamamlat. **Yanlışsa** veya yine eksikse kendin yap (vites sabitse önce sor); vites 3 alt agent'ıysa dur, anlat.
+- Doğru ama **eksikse** ona mesajla bir kez tamamlat. **Yanlışsa** veya yine eksikse kendin yap; vites 3 alt agent'ıysa dur, anlat.
 - Yazdığı kaydı ayrıca açma, yazmadıysa söyle.
 
 ## Çapraz kontrol
 
-{{CAPRAZ}} Ara mesaj rapor değildir: son rapor gelmeden bitirme. Düzeltmeyi kendin yap, kaydı varsa güncelle; ikinci çapraz kontrol yok. Doğrulanmayanı düzeltme, söyle.
+{{CAPRAZ}} Yukarıdaki ekleri (kayıt, risk testi) kontrolcüye verme. Ara mesaj rapor değildir: son rapor gelmeden bitirme. Düzeltmeyi kendin yap, kaydı varsa güncelle; ikinci çapraz kontrol yok. Doğrulanmayanı düzeltme, söyle.
 
 ## Bitirirken
 
